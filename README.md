@@ -22,10 +22,52 @@ Multiple agents (Experts, Critics, Revisioner, Summarizer) work together to gene
 
 ## Prerequisites
 
-- Python 3.14+
+- Python **3.10+** (recommended: 3.11)
 - Git
-- OpenAI API key (if using GPT-based agents)
+- OpenAI API key (for API LLMs)
 - Optional: Ollama installed for local LLMs
-- PowerShell (Windows) or terminal (Linux/Mac) for running scripts
+- PowerShell (Windows) or Terminal (macOS/Linux)
 
 ---
+
+## ⚙️ Project Setup
+
+Follow these steps to set up and run the project locally.
+
+---
+
+### **1. Clone the Repository**
+
+```sh
+git clone https://github.com/your-username/llm_orchestrator.git
+cd llm_orchestrator
+```
+
+### **2. Create a Virtual Environment**
+
+```sh
+py -3 -m venv venv
+```
+
+### **3. Activate the Virtual Environment**
+
+```sh
+venv\Scripts\activate
+```
+
+### **4. Install Dependencies**
+
+```sh
+pip install -r requirements.txt
+```
+
+### **5. Configure Environment Variables**
+
+In the .env file
+
+### **6. Run the Main Pipeline**
+
+```sh
+python main.py
+```
+
