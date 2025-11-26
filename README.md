@@ -1,32 +1,35 @@
-# LLM Orchestrator
+# LLM Orchestrator (Groq + FastAPI Edition)
 
-A collaborative multi-agent LLM system using **LangChain** and **LangFuse**.  
-Multiple agents (Experts, Critics, Revisioner, Summarizer) work together to generate, critique, revise, and summarize outputs using local and API-based LLMs.
+A collaborative multi-agent LLM system using **Groq**, **FastAPI**, **LangChain**, and **LangFuse**.
+Multiple agents (Experts, Critics, Revisioner, Summarizer) work together to generate, critique, revise, and summarize outputs using ultra-fast cloud LLMs.
 
 ---
 
 ## Features
 
-- Multi-agent architecture:
-  - **Expert agents** provide independent answers.
-  - **Critic agents** evaluate and suggest improvements.
-  - **Revisioner** consolidates feedback.
-  - **Summarizer** generates a concise final output.
-- Uses **LangChain** for orchestration.
-- Uses **LangFuse** for observability and logging.
-- Supports **local LLMs via Ollama** and **cloud LLMs via OpenAI API**.
-- Modular design for easy addition of new agents.
-- Iterative self-evaluation loop for higher accuracy and reasoning.
+* Multi-agent architecture:
+
+  * **Expert agents** provide independent answers.
+  * **Critic agents** evaluate and suggest improvements.
+  * **Revisioner** consolidates feedback.
+  * **Summarizer** generates a concise final output.
+* Uses **LangChain** for orchestration.
+* Uses **LangFuse** for observability and logging.
+* Powered by **Groq LLMs** (lightning-fast inference).
+* Includes a **FastAPI backend** to run pipelines through HTTP.
+* Modular design for easy addition of new agents.
+* Cloud-ready for deployments like Google Cloud Run.
 
 ---
 
 ## Prerequisites
 
-- Python **3.10+** (recommended: 3.11)
-- Git
-- OpenAI API key (for API LLMs)
-- Optional: Ollama installed for local LLMs
-- PowerShell (Windows) or Terminal (macOS/Linux)
+* Python 3.12.10
+* Git
+* Installing dependencies from `requirements.txt`
+* PowerShell (Windows) or Terminal (macOS/Linux)
+* Groq API Key
+* (Optional) LangFuse keys
 
 ---
 
@@ -46,7 +49,7 @@ cd llm_orchestrator
 ### **2. Create a Virtual Environment**
 
 ```sh
-py -3 -m venv venv
+py -3.12 -m venv venv
 ```
 
 ### **3. Activate the Virtual Environment**
@@ -63,11 +66,30 @@ pip install -r requirements.txt
 
 ### **5. Configure Environment Variables**
 
-In the .env file
+In the `.env` file:
 
-### **6. Run the Main Pipeline**
+```
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=llama-3.1-8b-instant
+
+LANGFUSE_ENABLED=true
+LANGFUSE_PUBLIC_KEY=pk_xxx
+LANGFUSE_SECRET_KEY=sk_xxx
+LANGFUSE_HOST=https://cloud.langfuse.com
+```
+
+### **6. Run the Main Pipeline (CLI Mode)**
 
 ```sh
 python main.py
 ```
 
+---
+
+## 🚀 Running the FastAPI Server
+
+### **Start FastAPI:**
+
+```sh
+uvicorn app.main:app --reload
+```
