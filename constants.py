@@ -82,7 +82,7 @@ Provide a summary in 3–5 bullet points that:
 """)
 
 # ============================================================
-# EXPERT CONFIG (DEEPSEEK)
+# EXPERT CONFIG (GROQ)
 # ============================================================
 
 EXPERT_CONFIG = {
@@ -94,8 +94,8 @@ EXPERT_CONFIG = {
 
             {question}
         """),
-        "provider": "deepseek",
-        "model": "deepseek-chat"
+        "model": "llama-3.3-70b-versatile",  # strongest model
+        "temperature": 0.5
     },
 
     "alternative": {
@@ -106,7 +106,8 @@ EXPERT_CONFIG = {
 
             {question}
         """),
-        "provider": "deepseek",
-        "model": "deepseek-chat"
+        "model": "llama-3.1-8b-instant",  # fast & cheap model
+        "temperature": 0.5
     }
 }
+

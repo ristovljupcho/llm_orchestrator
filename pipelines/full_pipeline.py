@@ -7,37 +7,53 @@ from agents.summarizer import summarizer
 
 
 def run_full_pipeline(question: str):
+    """
+    Orchestrates the full multi-agent Groq pipeline:
+    Expert → Critic 1 → Critic 2 → Revisioner → Summarizer
+    """
 
-    trace = get_trace("full_deepseek_pipeline")
+    trace = get_trace("full_groq_pipeline")
 
+    # ------------------------------
     # Expert 1
+    # ------------------------------
     span1 = trace.span(name="expert_technical")
     exp1 = expert(question, expert_type="technical")
     span1.end(output=exp1)
 
+    # ------------------------------
     # Expert 2
+    # ------------------------------
     span2 = trace.span(name="expert_alternative")
     exp2 = expert(question, expert_type="alternative")
     span2.end(output=exp2)
 
+    # ------------------------------
     # Critic 1
+    # ------------------------------
     span3 = trace.span(name="critic_1")
     c1 = critic_1(exp1, exp2)
     span3.end(output=c1)
 
+    # ------------------------------
     # Critic 2
+    # ------------------------------
     span4 = trace.span(name="critic_2")
     c2 = critic_2(exp1, exp2, c1)
     span4.end(output=c2)
 
+    # ------------------------------
     # Revisioner
+    # ------------------------------
     span5 = trace.span(name="revisioner")
-    final_answer = revisioner(c1, c2)
-    span5.end(output=final_answer)
+    revised = revisioner(c1, c2)
+    span5.end(output=revised)
 
+    # ------------------------------
     # Summarizer
+    # ------------------------------
     span6 = trace.span(name="summarizer")
-    summary = summarizer(final_answer)
+    summary = summarizer(revised)
     span6.end(output=summary)
 
     trace.end()
@@ -47,6 +63,6 @@ def run_full_pipeline(question: str):
         "expert_alternative": exp2,
         "critic_1": c1,
         "critic_2": c2,
-        "final_answer": final_answer,
+        "revised_answer": revised,
         "summary": summary
     }
