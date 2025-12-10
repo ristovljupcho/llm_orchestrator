@@ -91,5 +91,15 @@ python main.py
 ### **Start FastAPI:**
 
 ```sh
-uvicorn app.main:app --reload
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
+
+### **Call the Pipeline Endpoint**
+
+```sh
+curl -X POST http://localhost:8000/pipeline \
+     -H "Content-Type: application/json" \
+     -d '{"question": "Explain vector databases"}'
+```
+
+You can also hit `GET /health` for load balancer health checks. The `/pipeline` route returns every stage of the multi-agent flow, making it easy to inspect or store intermediate reasoning when hosting on any cloud platform.
