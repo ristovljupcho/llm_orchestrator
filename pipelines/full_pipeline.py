@@ -14,49 +14,57 @@ def run_full_pipeline(question: str):
 
     trace = get_trace("full_groq_pipeline")
 
-    # ------------------------------
-    # Expert 1
-    # ------------------------------
-    span1 = trace.span(name="expert_technical")
-    exp1 = expert(question, expert_type="technical")
-    span1.end(output=exp1)
+    try:
+        # ------------------------------
+        # Expert 1
+        # ------------------------------
+        span1 = trace.span(name="expert_technical")
+        exp1 = expert(question, expert_type="technical")
+        span1.update(output=exp1)
+        span1.end()
 
-    # ------------------------------
-    # Expert 2
-    # ------------------------------
-    span2 = trace.span(name="expert_alternative")
-    exp2 = expert(question, expert_type="alternative")
-    span2.end(output=exp2)
+        # ------------------------------
+        # Expert 2
+        # ------------------------------
+        span2 = trace.span(name="expert_alternative")
+        exp2 = expert(question, expert_type="alternative")
+        span2.update(output=exp2)
+        span2.end()
 
-    # ------------------------------
-    # Critic 1
-    # ------------------------------
-    span3 = trace.span(name="critic_1")
-    c1 = critic_1(exp1, exp2)
-    span3.end(output=c1)
+        # ------------------------------
+        # Critic 1
+        # ------------------------------
+        span3 = trace.span(name="critic_1")
+        c1 = critic_1(exp1, exp2)
+        span3.update(output=c1)
+        span3.end()
 
-    # ------------------------------
-    # Critic 2
-    # ------------------------------
-    span4 = trace.span(name="critic_2")
-    c2 = critic_2(exp1, exp2, c1)
-    span4.end(output=c2)
+        # ------------------------------
+        # Critic 2
+        # ------------------------------
+        span4 = trace.span(name="critic_2")
+        c2 = critic_2(exp1, exp2, c1)
+        span4.update(output=c2)
+        span4.end()
 
-    # ------------------------------
-    # Revisioner
-    # ------------------------------
-    span5 = trace.span(name="revisioner")
-    revised = revisioner(c1, c2)
-    span5.end(output=revised)
+        # ------------------------------
+        # Revisioner
+        # ------------------------------
+        span5 = trace.span(name="revisioner")
+        revised = revisioner(c1, c2)
+        span5.update(output=revised)
+        span5.end()
 
-    # ------------------------------
-    # Summarizer
-    # ------------------------------
-    span6 = trace.span(name="summarizer")
-    summary = summarizer(revised)
-    span6.end(output=summary)
+        # ------------------------------
+        # Summarizer
+        # ------------------------------
+        span6 = trace.span(name="summarizer")
+        summary = summarizer(revised)
+        span6.update(output=summary)
+        span6.end()
 
-    trace.end()
+    finally:
+        trace.end()
 
     return {
         "expert_technical": exp1,
