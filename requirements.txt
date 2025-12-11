@@ -7,3 +7,5 @@ langchain-openai
 
 langfuse
 python-dotenv
+fastapi
+uvicorn
