@@ -1,0 +1,60 @@
+{
+  "info": {
+    "name": "LLM Orchestrator API",
+    "_postman_id": "2f53d8c6-65c2-4d02-9d5e-7c67f2ce3ed3",
+    "description": "Collection for testing the FastAPI endpoints of the LLM Orchestrator.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "health"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Run Pipeline",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"question\": \"Explain vector databases\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/pipeline",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "pipeline"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "event": [],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000"
+    }
+  ]
+}
