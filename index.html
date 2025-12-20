@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>LLM Orchestrator</title>
+    <link rel="stylesheet" href="./assets/styles.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <div>
+          <h1>LLM Orchestrator</h1>
+          <p class="subtitle">Static frontend (served via <code>python -m http.server</code>) for the FastAPI pipeline.</p>
+        </div>
+        <div class="badge" id="healthBadge" aria-live="polite">Checking backend...</div>
+      </header>
+
+      <section class="card">
+        <div class="row">
+          <label class="field">
+            <span class="label">Backend URL</span>
+            <input id="backendUrl" type="url" placeholder="http://localhost:8000" autocomplete="off" />
+            <span class="hint">Runs requests to <code>/health</code> and <code>/pipeline</code> on this base URL.</span>
+          </label>
+          <div class="actions">
+            <button id="checkHealth" class="button secondary" type="button">Check health</button>
+          </div>
+        </div>
+
+        <label class="field">
+          <span class="label">Question</span>
+          <textarea id="question" rows="5" placeholder="Explain how distributed systems achieve fault tolerance."></textarea>
+        </label>
+
+        <div class="row">
+          <div class="actions">
+            <button id="run" class="button" type="button">Run pipeline</button>
+            <button id="clear" class="button secondary" type="button">Clear</button>
+          </div>
+          <div class="meta" id="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="grid" id="results" hidden>
+        <article class="card">
+          <h2>Revised final answer</h2>
+          <pre class="output" id="revised_answer"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Summary</h2>
+          <pre class="output" id="summary"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Expert (technical)</h2>
+          <pre class="output" id="expert_technical"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Expert (alternative)</h2>
+          <pre class="output" id="expert_alternative"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Critic 1</h2>
+          <pre class="output" id="critic_1"></pre>
+        </article>
+
+        <article class="card">
+          <h2>Critic 2</h2>
+          <pre class="output" id="critic_2"></pre>
+        </article>
+
+        <article class="card full">
+          <h2>Raw JSON</h2>
+          <pre class="output" id="raw"></pre>
+        </article>
+      </section>
+
+      <footer class="footer">
+        <details>
+          <summary>How to run</summary>
+          <div class="howto">
+            <p><strong>1)</strong> Start the API:</p>
+            <pre class="code">uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload</pre>
+            <p><strong>2)</strong> Serve this frontend (from repo root):</p>
+            <pre class="code">python -m http.server 8001</pre>
+            <p>Then open <code>http://localhost:8001</code>.</p>
+          </div>
+        </details>
+      </footer>
+    </main>
+
+    <script src="./assets/app.js" defer></script>
+  </body>
+</html>
