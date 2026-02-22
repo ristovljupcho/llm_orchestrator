@@ -1,105 +1,116 @@
-# LLM Orchestrator (Groq + FastAPI Edition)
+# LLM Orchestrator (Groq + FastAPI)
 
-A collaborative multi-agent LLM system using **Groq**, **FastAPI**, **LangChain**, and **LangFuse**.
-Multiple agents (Experts, Critics, Revisioner, Summarizer) work together to generate, critique, revise, and summarize outputs using ultra-fast cloud LLMs.
+This project is a **multi-agent LLM orchestration demo**: it runs the same user question through multiple “agent” stages (experts → critics → revision → summary) and returns **both intermediate outputs and the final answer**. It uses:
 
----
+- **LangChain** to compose prompts + models
+- **Groq** (via `langchain_groq.ChatGroq`) for fast LLM inference
+- **FastAPI** to expose the pipeline over HTTP
+- **Langfuse** (optional) to trace the run and record each stage as a span
 
-## Features
+## What the pipeline does
 
-* Multi-agent architecture:
+Given an input question, `pipelines/full_pipeline.py` executes:
 
-  * **Expert agents** provide independent answers.
-  * **Critic agents** evaluate and suggest improvements.
-  * **Revisioner** consolidates feedback.
-  * **Summarizer** generates a concise final output.
-* Uses **LangChain** for orchestration.
-* Uses **LangFuse** for observability and logging.
-* Powered by **Groq LLMs** (lightning-fast inference).
-* Includes a **FastAPI backend** to run pipelines through HTTP.
-* Modular design for easy addition of new agents.
-* Cloud-ready for deployments like Google Cloud Run.
+1. **Expert 1 (technical)** → deep, technical answer
+2. **Expert 2 (alternative)** → a different perspective / reasoning style
+3. **Critic 1** → critiques both expert answers
+4. **Critic 2** → critiques experts + Critic 1 (adds additional insights)
+5. **Revisioner** → produces the best revised final answer from critiques
+6. **Summarizer** → produces a short bullet summary of the revised answer
 
----
+If Langfuse is enabled, each stage is captured as a span under a single trace.
 
-## Prerequisites
+## Repository layout
 
-* Python 3.12.10
-* Git
-* Installing dependencies from `requirements.txt`
-* PowerShell (Windows) or Terminal (macOS/Linux)
-* Groq API Key
-* (Optional) LangFuse keys
+- `main.py`: interactive CLI runner (prompts for a question and prints each stage)
+- `app/main.py`: FastAPI app (`POST /pipeline`, `GET /health`)
+- `pipelines/full_pipeline.py`: pipeline orchestration (and Langfuse spans)
+- `agents/`: individual agent functions (prompt + LLM call)
+- `llm_providers/`: LLM factory helpers (Groq is used by the pipeline; DeepSeek helper exists but is not wired into the pipeline yet)
+- `constants.py`: prompt templates + per-expert model/temperature config
+- `config.py`: `.env` loading and runtime configuration
+- `langfuse_client.py`: Langfuse wrapper (falls back to safe no-op tracing when disabled)
 
----
+## Requirements
 
-## ⚙️ Project Setup
+- Python **3.12+**
+- A **Groq API key**
+- (Optional) Langfuse keys if you want traces
 
-Follow these steps to set up and run the project locally.
-
----
-
-### **1. Clone the Repository**
-
-```sh
-git clone https://github.com/your-username/llm_orchestrator.git
-cd llm_orchestrator
-```
-
-### **2. Create a Virtual Environment**
-
-```sh
-py -3.12 -m venv venv
-```
-
-### **3. Activate the Virtual Environment**
-
-```sh
-venv\Scripts\activate
-```
-
-### **4. Install Dependencies**
+Install dependencies:
 
 ```sh
 pip install -r requirements.txt
 ```
 
-### **5. Configure Environment Variables**
+## Configuration (.env)
 
-In the `.env` file:
+Create a `.env` file:
 
-```
-GROQ_API_KEY=your_key_here
-GROQ_MODEL=llama-3.1-8b-instant
+```bash
+GROQ_API_KEY=your_groq_key
+GROQ_MODEL=llama-3.1-70b-versatile
 
-LANGFUSE_ENABLED=true
-LANGFUSE_PUBLIC_KEY=pk_xxx
-LANGFUSE_SECRET_KEY=sk_xxx
+# Optional: Langfuse tracing
+LANGFUSE_ENABLED=false
+LANGFUSE_PUBLIC_KEY=pk_...
+LANGFUSE_SECRET_KEY=sk_...
 LANGFUSE_HOST=https://cloud.langfuse.com
+
+# Optional: DeepSeek (helper exists, not used by pipeline today)
+DEEPSEEK_API_KEY=your_deepseek_key
+DEEPSEEK_API_BASE=https://api.deepseek.com/v1
 ```
 
-### **6. Run the Main Pipeline (CLI Mode)**
+Notes:
+
+- `GROQ_MODEL` is the **default** model for most agents, but `constants.py` can override model/temperature per expert type.
+- If `LANGFUSE_ENABLED=true` but keys are missing, the code safely falls back to no-op tracing.
+
+## Run (CLI)
 
 ```sh
 python main.py
 ```
 
----
+You’ll be prompted for a question; the program prints every stage: experts, critics, revised answer, summary.
 
-## 🚀 Running the FastAPI Server
+## Run (API)
 
-### **Start FastAPI:**
+Start the server:
 
 ```sh
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### **Call the Pipeline Endpoint**
+Health check:
 
 ```sh
-curl -X POST http://localhost:8000/pipeline \
-     -H "Content-Type: application/json" \
-     -d '{"question": "Explain vector databases"}'
+curl http://localhost:8000/health
 ```
 
-You can also hit `GET /health` for load balancer health checks. The `/pipeline` route returns every stage of the multi-agent flow, making it easy to inspect or store intermediate reasoning when hosting on any cloud platform.
+Run the pipeline:
+
+```sh
+curl -X POST http://localhost:8000/pipeline ^
+  -H "Content-Type: application/json" ^
+  -d "{\"question\": \"Explain vector databases\"}"
+```
+
+Response shape (fields):
+
+- `question`
+- `expert_technical`
+- `expert_alternative`
+- `critic_1`
+- `critic_2`
+- `revised_answer`
+- `summary`
+
+## Extending the system
+
+Common extensions:
+
+- Add a new agent in `agents/` (prompt + LLM call)
+- Wire it into `pipelines/full_pipeline.py` (and optionally add a Langfuse span)
+- Expose it via the API by updating the response model in `app/main.py`
