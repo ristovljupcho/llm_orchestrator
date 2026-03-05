@@ -27,11 +27,50 @@
       box-sizing: border-box;
     }
 
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    @keyframes dotPulse {
+      0%, 80%, 100% { opacity: 0.3; transform: scale(0.9); }
+      40% { opacity: 1; transform: scale(1.1); }
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    @keyframes successPop {
+      0% { transform: scale(1); filter: brightness(1); }
+      50% { transform: scale(1.02); filter: brightness(1.2); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    @keyframes stageIn {
+      from { opacity: 0; transform: translateX(-8px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes glow {
+      0%, 100% { box-shadow: 0 0 0 0 var(--accent-dim); }
+      50% { box-shadow: 0 0 20px 2px var(--accent-dim); }
+    }
+
     body {
       margin: 0;
       min-height: 100vh;
       font-family: "DM Sans", system-ui, sans-serif;
       background: var(--bg);
+      background-image: radial-gradient(ellipse 120% 80% at 50% -20%, rgba(240, 168, 74, 0.06), transparent 50%);
       color: var(--text);
       line-height: 1.6;
     }
@@ -50,12 +89,14 @@
       letter-spacing: -0.03em;
       margin-bottom: 0.25rem;
       color: var(--text);
+      animation: fadeInUp 0.6s ease-out both;
     }
 
     .tagline {
       font-size: 0.9rem;
       color: var(--text-muted);
       margin-bottom: 2rem;
+      animation: fadeInUp 0.6s ease-out 0.1s both;
     }
 
     .input-window {
@@ -88,7 +129,7 @@
       border-radius: 8px;
       color: var(--text);
       resize: vertical;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.25s ease;
     }
 
     .input-window textarea::placeholder {
@@ -120,34 +161,78 @@
       cursor: pointer;
       background: var(--accent);
       color: #0a0c10;
-      transition: background 0.2s, transform 0.05s;
+      transition: background 0.2s, transform 0.2s ease, box-shadow 0.2s ease;
     }
 
     .btn-generate:hover:not(:disabled) {
       background: var(--accent-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 4px 16px rgba(240, 168, 74, 0.35);
     }
 
     .btn-generate:active:not(:disabled) {
-      transform: scale(0.98);
+      transform: translateY(0) scale(0.98);
     }
 
     .btn-generate:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
+    .btn-generate.loading {
+      position: relative;
+      pointer-events: none;
+    }
+    .btn-generate.loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      background: linear-gradient(
+        90deg,
+        transparent,
+        rgba(255,255,255,0.15),
+        transparent
+      );
+      background-size: 200% 100%;
+      animation: shimmer 1.2s ease-in-out infinite;
+    }
 
     .status {
       font-size: 0.875rem;
       color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: color 0.2s, opacity 0.2s;
     }
 
     .status.loading {
       color: var(--accent);
+      animation: pulse 1.2s ease-in-out infinite;
     }
+    .status.loading .status-dots {
+      display: inline-flex;
+      gap: 4px;
+      margin-left: 2px;
+    }
+    .status.loading .status-dots span {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: dotPulse 1s ease-in-out infinite;
+    }
+    .status.loading .status-dots span:nth-child(2) { animation-delay: 0.15s; }
+    .status.loading .status-dots span:nth-child(3) { animation-delay: 0.3s; }
 
     .status.error {
       color: var(--error);
     }
+    .status.success {
+      color: var(--success);
+      animation: successPop 0.4s ease-out;
+    }
+    .status.success .status-dots { display: none; }
 
     .pipeline-window {
       background: var(--surface);
@@ -188,6 +273,12 @@
       border-radius: 10px;
       margin-bottom: 1rem;
       overflow: hidden;
+      animation: stageIn 0.4s ease-out both;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .stage:hover {
+      border-color: var(--border);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
 
     .stage:last-child {
@@ -257,11 +348,14 @@
       font-weight: 600;
       font-size: 0.9rem;
       cursor: pointer;
-      transition: color 0.15s, background 0.15s;
+      transition: color 0.2s ease, background 0.2s ease, transform 0.15s ease;
     }
     .results-nav .nav-tab:hover {
       color: var(--text);
       background: var(--surface);
+    }
+    .results-nav .nav-tab:active {
+      transform: scale(0.98);
     }
     .results-nav .nav-tab.active {
       color: var(--accent);
@@ -275,6 +369,7 @@
     }
     .results-section.visible {
       display: block;
+      animation: slideIn 0.45s ease-out;
     }
     .results-section .result-panel {
       display: none;
@@ -286,6 +381,7 @@
     }
     .results-section .result-panel.active {
       display: block;
+      animation: fadeIn 0.3s ease-out;
     }
 
     .revision-window {
@@ -312,6 +408,9 @@
       padding: 1.25rem;
       max-height: 40vh;
       overflow-y: auto;
+    }
+    #revisionContent {
+      animation: fadeIn 0.5s ease-out;
     }
 
     .revision-window .body .empty {
@@ -403,7 +502,11 @@
     ];
 
     function setStatus(msg, type = "") {
-      statusEl.textContent = msg;
+      if (type === "loading") {
+        statusEl.innerHTML = msg + '<span class="status-dots"><span></span><span></span><span></span></span>';
+      } else {
+        statusEl.textContent = msg;
+      }
       statusEl.className = "status " + type;
     }
 
@@ -440,6 +543,7 @@
         const value = data[s.key] || "";
         const div = document.createElement("div");
         div.className = "stage";
+        div.style.animationDelay = (i * 0.06) + "s";
         div.innerHTML =
           '<div class="stage-header"><span class="num">' + (i + 1) + "</span>" + s.label + "</div>" +
           '<div class="stage-content markdown">' + renderMarkdown(value) + "</div>";
@@ -457,6 +561,7 @@
       }
 
       btnGenerate.disabled = true;
+      btnGenerate.classList.add("loading");
       setStatus("Running pipeline…", "loading");
 
       const url = "/pipeline";
@@ -474,12 +579,17 @@
           return;
         }
 
-        setStatus("Done.", "");
+        setStatus("Done.", "success");
         showPipeline(data);
+        setTimeout(function () {
+          statusEl.classList.remove("success");
+          setStatus("Done.", "");
+        }, 600);
       } catch (err) {
         setStatus("Request failed: " + (err.message || "network error"), "error");
       } finally {
         btnGenerate.disabled = false;
+        btnGenerate.classList.remove("loading");
       }
     }
 
