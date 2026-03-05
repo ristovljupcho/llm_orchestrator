@@ -1,7 +1,13 @@
+from pathlib import Path
+
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from pipelines.full_pipeline import run_full_pipeline
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 
 class PipelineRequest(BaseModel):
@@ -28,6 +34,14 @@ app = FastAPI(
     version="1.0.0",
 )
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.get("/health", tags=["system"])
 def health_check():
@@ -45,3 +59,7 @@ def run_pipeline(payload: PipelineRequest):
         return {"question": payload.question, **result}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

@@ -1,23 +1,27 @@
 from langchain_core.prompts import ChatPromptTemplate
 from llm_providers.groq import get_groq
 from constants import REVISIONER_PROMPT
+from parse_structured import parse_structured
+from schemas import RevisionerOutput
 
-# Initialize Groq LLM
 llm = get_groq().bind(temperature=0.3)
-
-# Prompt template
 prompt = ChatPromptTemplate.from_template(REVISIONER_PROMPT)
 
 
-def revisioner(crit1: str, crit2: str) -> str:
-    """
-    Revisioner agent: combines the output of both critics
-    into a revised and improved critique.
-    """
+def revisioner(
+    question: str,
+    primary_answer: str,
+    edge_case_analysis: str,
+    factual_critic_output: str,
+    completeness_critic_output: str,
+):
     chain = prompt | llm
     response = chain.invoke({
-        "crit1": crit1,
-        "crit2": crit2
+        "question": question,
+        "primary_answer": primary_answer,
+        "edge_case_analysis": edge_case_analysis,
+        "factual_critic_output": factual_critic_output,
+        "completeness_critic_output": completeness_critic_output,
     })
-
-    return response.content
+    out = parse_structured(response.content, RevisionerOutput, fallback_field="revised_answer")
+    return out, response

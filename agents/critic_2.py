@@ -1,24 +1,25 @@
 from langchain_core.prompts import ChatPromptTemplate
 from llm_providers.groq import get_groq
 from constants import CRITIC_SECOND_PROMPT
+from parse_structured import parse_structured
+from schemas import Critic2Output
 
-# Initialize Groq model
-llm = get_groq()
-
-# Prompt template
+llm = get_groq().bind(temperature=0.2)
 prompt = ChatPromptTemplate.from_template(CRITIC_SECOND_PROMPT)
 
 
-def critic_2(exp1: str, exp2: str, crit1: str) -> str:
-    """
-    Second critic agent: takes expert outputs and first critic feedback.
-    Returns refined critique as string.
-    """
+def critic_2(
+    question: str,
+    primary_answer: str,
+    edge_case_analysis: str,
+    factual_critic_output: str,
+):
     chain = prompt | llm
     response = chain.invoke({
-        "exp1": exp1,
-        "exp2": exp2,
-        "crit1": crit1
+        "question": question,
+        "primary_answer": primary_answer,
+        "edge_case_analysis": edge_case_analysis,
+        "factual_critic_output": factual_critic_output,
     })
-
-    return response.content
+    out = parse_structured(response.content, Critic2Output, fallback_field="raw_evaluation")
+    return out, response

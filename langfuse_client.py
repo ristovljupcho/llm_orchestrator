@@ -1,5 +1,9 @@
 from __future__ import annotations
 
+"""
+Langfuse: LLM observability. When enabled, each pipeline run is sent as a trace
+with one span per agent (input/output). Used to debug runs and inspect latency in the Langfuse UI.
+"""
 from dataclasses import dataclass
 from typing import Optional
 
@@ -9,12 +13,9 @@ from langfuse.types import TraceContext
 from config import load_config
 
 
-# Load app configuration (including LangFuse settings)
 app_config = load_config()
 lf_cfg = app_config.langfuse
 
-
-# If tracing is enabled → initialize LangFuse
 if lf_cfg.enabled and lf_cfg.public_key and lf_cfg.secret_key:
     langfuse = Langfuse(
         public_key=lf_cfg.public_key,
@@ -25,7 +26,7 @@ else:
     langfuse = None
 
 
-# Fallback no-op objects when LangFuse is disabled
+# No-op span/trace when Langfuse is disabled, so pipeline code can always call get_trace().span().update().end() safely.
 class NullSpan:
     def __init__(self, *args, **kwargs):
         pass
@@ -72,10 +73,7 @@ class LangfuseTraceWrapper:
 
 
 def get_trace(name: str):
-    """
-    Returns a real LangFuse trace if enabled,
-    otherwise returns a safe no-op trace.
-    """
+    """One trace per pipeline run. Spans created from it map to each agent step for Langfuse UI."""
     if langfuse:
         try:
             return LangfuseTraceWrapper(client=langfuse, name=name)

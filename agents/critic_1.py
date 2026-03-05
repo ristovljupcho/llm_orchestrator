@@ -1,21 +1,19 @@
 from langchain_core.prompts import ChatPromptTemplate
 from llm_providers.groq import get_groq
 from constants import CRITIC_FIRST_PROMPT
+from parse_structured import parse_structured
+from schemas import Critic1Output
 
-# Initialize Groq LLM once
-llm = get_groq()
-
-# Build prompt template (LC 0.3 syntax is still compatible)
+llm = get_groq().bind(temperature=0.15)
 prompt = ChatPromptTemplate.from_template(CRITIC_FIRST_PROMPT)
 
 
-def critic_1(exp1: str, exp2: str) -> str:
-    """
-    Evaluate two expert answers using Groq LLM.
-    Returns the critique as a string.
-    """
+def critic_1(question: str, primary_answer: str, edge_case_analysis: str):
     chain = prompt | llm
-    response = chain.invoke({"exp1": exp1, "exp2": exp2})
-
-    # LangChain 0.3 returns RunnableResult with .content
-    return response.content
+    response = chain.invoke({
+        "question": question,
+        "primary_answer": primary_answer,
+        "edge_case_analysis": edge_case_analysis,
+    })
+    out = parse_structured(response.content, Critic1Output, fallback_field="raw_evaluation")
+    return out, response

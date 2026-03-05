@@ -12,7 +12,6 @@ def print_section(title: str, content: str):
 def main():
     print("\n🔮 Running LLM Orchestrator (Groq Edition)...\n")
 
-    # Example question — can be replaced with user input
     question = input("Enter your question: ").strip() or \
                "Explain how distributed systems achieve fault tolerance."
 
