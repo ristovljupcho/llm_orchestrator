@@ -18,6 +18,7 @@ class LangFuseConfig:
     secret_key: str | None = None
     public_key: str | None = None
     host: str | None = None
+    project_id: str | None = None  # optional; used to build trace URLs for frontend links
 
 
 @dataclass
@@ -37,6 +38,7 @@ def load_config() -> AppConfig:
     lf_secret = os.getenv("LANGFUSE_SECRET_KEY")
     lf_public = os.getenv("LANGFUSE_PUBLIC_KEY")
     lf_host = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+    lf_project_id = os.getenv("LANGFUSE_PROJECT_ID")
 
     return AppConfig(
         llm=LLMConfig(
@@ -48,5 +50,6 @@ def load_config() -> AppConfig:
             secret_key=lf_secret,
             public_key=lf_public,
             host=lf_host,
+            project_id=lf_project_id,
         ),
     )

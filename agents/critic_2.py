@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import Any
+
 from langchain_core.prompts import ChatPromptTemplate
 from llm_providers.groq import get_groq
 from constants import CRITIC_SECOND_PROMPT
@@ -13,13 +17,18 @@ def critic_2(
     primary_answer: str,
     edge_case_analysis: str,
     factual_critic_output: str,
+    invoke_config: dict[str, Any] | None = None,
 ):
     chain = prompt | llm
-    response = chain.invoke({
-        "question": question,
-        "primary_answer": primary_answer,
-        "edge_case_analysis": edge_case_analysis,
-        "factual_critic_output": factual_critic_output,
-    })
+    run_config = invoke_config or {}
+    response = chain.invoke(
+        {
+            "question": question,
+            "primary_answer": primary_answer,
+            "edge_case_analysis": edge_case_analysis,
+            "factual_critic_output": factual_critic_output,
+        },
+        config=run_config,
+    )
     out = parse_structured(response.content, Critic2Output, fallback_field="raw_evaluation")
     return out, response

@@ -5,9 +5,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from langfuse_client import get_trace_url
 from pipelines.full_pipeline import run_full_pipeline
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+ROOT_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = ROOT_DIR / "frontend"
+README_PATH = ROOT_DIR / "README.md"
 
 
 class PipelineRequest(BaseModel):
@@ -26,6 +29,8 @@ class PipelineResponse(BaseModel):
     critic_2: str
     revised_answer: str
     summary: str
+    trace_id: str | None = None
+    trace_url: str | None = None
 
 
 app = FastAPI(
@@ -49,6 +54,18 @@ def health_check():
     return {"status": "ok"}
 
 
+@app.get("/api/docs", tags=["docs"])
+def get_docs():
+    """Return README.md content for the Docs page."""
+    if not README_PATH.is_file():
+        raise HTTPException(status_code=404, detail="README not found")
+    try:
+        content = README_PATH.read_text(encoding="utf-8")
+        return {"content": content}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+
 @app.post("/pipeline", response_model=PipelineResponse, tags=["pipeline"])
 def run_pipeline(payload: PipelineRequest):
     """
@@ -56,7 +73,13 @@ def run_pipeline(payload: PipelineRequest):
     """
     try:
         result = run_full_pipeline(payload.question)
-        return {"question": payload.question, **result}
+        trace_id = result.get("trace_id")
+        trace_url = get_trace_url(trace_id) if trace_id else None
+        return {
+            "question": payload.question,
+            **result,
+            "trace_url": trace_url,
+        }
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 

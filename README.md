@@ -1,116 +1,135 @@
-# LLM Orchestrator (Groq + FastAPI)
+# LLM Orchestrator
 
-This project is a **multi-agent LLM orchestration demo**: it runs the same user question through multiple “agent” stages (experts → critics → revision → summary) and returns **both intermediate outputs and the final answer**. It uses:
+A **multi-agent LLM pipeline** that runs a user question through several stages (Expert → Critics → Revision → Summary) and returns both intermediate outputs and a final answer. Built with **LangChain**, **Groq**, and **FastAPI**, with optional **Langfuse** observability and a **web frontend**.
 
-- **LangChain** to compose prompts + models
-- **Groq** (via `langchain_groq.ChatGroq`) for fast LLM inference
-- **FastAPI** to expose the pipeline over HTTP
-- **Langfuse** (optional) to trace the run and record each stage as a span
+## Features
 
-## What the pipeline does
+- **Pipeline:** Expert 1 → Expert 2 → Critic 1 → Critic 2 → Revisioner → Summarizer
+- **Web UI:** Single-page app with prompt input, Summary / Full pipeline tabs, and a “View in Langfuse” link when tracing is enabled
+- **Documentation:** In-app Documentation page that renders this README
+- **API:** `POST /pipeline` for programmatic runs; `GET /api/docs` for README content; `GET /health` for health checks
+- **Langfuse:** Optional full tracing (spans per agent, token usage, latency, model, response) with trace URL returned in the API and shown in the UI
 
-Given an input question, `pipelines/full_pipeline.py` executes:
+## Tech stack
 
-1. **Expert 1 (technical)** → deep, technical answer
-2. **Expert 2 (alternative)** → a different perspective / reasoning style
-3. **Critic 1** → critiques both expert answers
-4. **Critic 2** → critiques experts + Critic 1 (adds additional insights)
-5. **Revisioner** → produces the best revised final answer from critiques
-6. **Summarizer** → produces a short bullet summary of the revised answer
-
-If Langfuse is enabled, each stage is captured as a span under a single trace.
+- **LangChain** – prompt templates and LLM chains
+- **Groq** (`langchain-groq`) – LLM inference
+- **FastAPI** – API and static frontend serving
+- **Langfuse** – optional tracing and observability
+- **Frontend** – vanilla HTML/CSS/JS (no framework), dark theme with purple/pink accents
 
 ## Repository layout
 
-- `main.py`: interactive CLI runner (prompts for a question and prints each stage)
-- `app/main.py`: FastAPI app (`POST /pipeline`, `GET /health`)
-- `pipelines/full_pipeline.py`: pipeline orchestration (and Langfuse spans)
-- `agents/`: individual agent functions (prompt + LLM call)
-- `llm_providers/`: LLM factory helpers (Groq is used by the pipeline; DeepSeek helper exists but is not wired into the pipeline yet)
-- `constants.py`: prompt templates + per-expert model/temperature config
-- `config.py`: `.env` loading and runtime configuration
-- `langfuse_client.py`: Langfuse wrapper (falls back to safe no-op tracing when disabled)
+| Path | Description |
+|------|-------------|
+| `app/main.py` | FastAPI app: `POST /pipeline`, `GET /health`, `GET /api/docs`, static frontend mount |
+| `frontend/index.html` | Web UI: Home (pipeline), Documentation (README), nav, results tabs |
+| `pipelines/full_pipeline.py` | Runs the full pipeline via the summarizer orchestrator |
+| `agents/` | Expert, Critic 1, Critic 2, Revisioner, Summarizer (prompts + LLM calls) |
+| `llm_providers/` | Groq client; DeepSeek helper (not wired into pipeline) |
+| `constants.py` | Prompt templates and per-agent model/temperature config |
+| `config.py` | `.env` loading and app config |
+| `langfuse_client.py` | Langfuse client, trace wrapper, LangChain callback handler, trace URL builder |
+| `schemas.py` | Pydantic models for structured LLM outputs |
+| `parse_structured.py` | Parse LLM JSON into schemas with fallbacks |
+| `main.py` | CLI runner: prompts for a question and prints each stage |
 
 ## Requirements
 
-- Python **3.12+**
-- A **Groq API key**
-- (Optional) Langfuse keys if you want traces
+- **Python 3.12+**
+- **Groq API key** (required)
+- **Langfuse** keys (optional, for tracing and “View in Langfuse” in the UI)
 
 Install dependencies:
 
-```sh
+```bash
 pip install -r requirements.txt
 ```
 
 ## Configuration (.env)
 
-Create a `.env` file:
+Create a `.env` file in the project root:
 
 ```bash
+# Required
 GROQ_API_KEY=your_groq_key
 GROQ_MODEL=llama-3.1-70b-versatile
 
-# Optional: Langfuse tracing
+# Optional: Langfuse (traces + "View in Langfuse" link in UI)
 LANGFUSE_ENABLED=false
 LANGFUSE_PUBLIC_KEY=pk_...
 LANGFUSE_SECRET_KEY=sk_...
 LANGFUSE_HOST=https://cloud.langfuse.com
+# Optional: for direct trace links (Project Settings → Project ID in Langfuse)
+# LANGFUSE_PROJECT_ID=your_project_id
 
-# Optional: DeepSeek (helper exists, not used by pipeline today)
-DEEPSEEK_API_KEY=your_deepseek_key
-DEEPSEEK_API_BASE=https://api.deepseek.com/v1
+# Optional: DeepSeek (helper only, not used by pipeline)
+# DEEPSEEK_API_KEY=...
+# DEEPSEEK_API_BASE=https://api.deepseek.com/v1
 ```
 
-Notes:
+- `GROQ_MODEL` is the default for most agents; `constants.py` can override model/temperature per expert.
+- If `LANGFUSE_ENABLED=true` but keys are missing, tracing is a no-op.
 
-- `GROQ_MODEL` is the **default** model for most agents, but `constants.py` can override model/temperature per expert type.
-- If `LANGFUSE_ENABLED=true` but keys are missing, the code safely falls back to no-op tracing.
+## Run
 
-## Run (CLI)
-
-```sh
-python main.py
-```
-
-You’ll be prompted for a question; the program prints every stage: experts, critics, revised answer, summary.
-
-## Run (API)
+### Web UI (recommended)
 
 Start the server:
 
-```sh
+```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
+Open **http://localhost:8000** in a browser. Use **Home** to run the pipeline (prompt → Generate → Summary or Full pipeline). Use **Documentation** to read this README in the app.
+
+### CLI
+
+```bash
+python main.py
+```
+
+You’ll be prompted for a question; the CLI prints each stage and the final summary.
+
+### API
+
 Health check:
 
-```sh
+```bash
 curl http://localhost:8000/health
 ```
 
 Run the pipeline:
 
-```sh
-curl -X POST http://localhost:8000/pipeline ^
-  -H "Content-Type: application/json" ^
-  -d "{\"question\": \"Explain vector databases\"}"
+```bash
+curl -X POST http://localhost:8000/pipeline \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Explain vector databases"}'
 ```
 
-Response shape (fields):
+Response fields: `question`, `expert_technical`, `expert_alternative`, `critic_1`, `critic_2`, `revised_answer`, `summary`, and when Langfuse is enabled: `trace_id`, `trace_url`.
 
-- `question`
-- `expert_technical`
-- `expert_alternative`
-- `critic_1`
-- `critic_2`
-- `revised_answer`
-- `summary`
+Documentation content (README):
+
+```bash
+curl http://localhost:8000/api/docs
+```
+
+Returns `{"content": "# LLM Orchestrator\n\n..."}`.
+
+## Pipeline stages
+
+1. **Expert 1 (technical)** – Primary technical answer
+2. **Expert 2 (alternative)** – Different perspective / edge cases
+3. **Critic 1** – Factual critique of both expert answers
+4. **Critic 2** – Completeness critique (experts + Critic 1)
+5. **Revisioner** – Revised answer incorporating critiques
+6. **Summarizer** – Broader final summary for the user
+
+When Langfuse is enabled, each stage is a span in one trace, and every LLM call is logged with tokens, latency, and full input/output.
 
 ## Extending the system
 
-Common extensions:
-
-- Add a new agent in `agents/` (prompt + LLM call)
-- Wire it into `pipelines/full_pipeline.py` (and optionally add a Langfuse span)
-- Expose it via the API by updating the response model in `app/main.py`
+- Add a new agent in `agents/` (prompt + LLM call, optional `invoke_config` for Langfuse).
+- Wire it into the orchestrator in `agents/summarizer.py` (and add a span if using Langfuse).
+- Update the pipeline response and frontend if you expose the new output (e.g. new tab or field).
