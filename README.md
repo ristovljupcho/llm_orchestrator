@@ -32,7 +32,6 @@ A **multi-agent LLM pipeline** that runs a user question through several stages 
 | `langfuse_client.py` | Langfuse client, trace wrapper, LangChain callback handler, trace URL builder |
 | `schemas.py` | Pydantic models for structured LLM outputs |
 | `parse_structured.py` | Parse LLM JSON into schemas with fallbacks |
-| `main.py` | CLI runner: prompts for a question and prints each stage |
 
 ## Requirements
 
@@ -133,3 +132,61 @@ When Langfuse is enabled, each stage is a span in one trace, and every LLM call 
 - Add a new agent in `agents/` (prompt + LLM call, optional `invoke_config` for Langfuse).
 - Wire it into the orchestrator in `agents/summarizer.py` (and add a span if using Langfuse).
 - Update the pipeline response and frontend if you expose the new output (e.g. new tab or field).
+
+## Containerized multi-service mode
+
+This repo now supports running each agent in a separate container while keeping one orchestrator API.
+
+### New services
+
+- `app.main:app` -> orchestrator + frontend (`/pipeline`), container `groq-orchestrator`
+- `app.services.expert_service:app`, container `groq-expert-service`
+- `app.services.critic_1_service:app`, container `groq-critic-1-service`
+- `app.services.critic_2_service:app`, container `groq-critic-2-service`
+- `app.services.revisioner_service:app`, container `groq-revisioner-service`
+- `app.services.summarizer_service:app`, container `groq-summarizer-service`
+
+### Runtime switch
+
+The orchestrator can run in two modes:
+
+- Local mode (default): all agents run in-process
+- Remote mode: orchestrator calls agent services over HTTP
+
+Enable remote mode with:
+
+```bash
+AGENT_USE_REMOTE=true
+AGENT_EXPERT_URL=http://expert-service:8000/invoke
+AGENT_CRITIC_1_URL=http://critic-1-service:8000/invoke
+AGENT_CRITIC_2_URL=http://critic-2-service:8000/invoke
+AGENT_REVISIONER_URL=http://revisioner-service:8000/invoke
+AGENT_SUMMARIZER_URL=http://summarizer-service:8000/invoke
+AGENT_REMOTE_TIMEOUT_SECONDS=180
+```
+
+### Run with Docker Compose
+
+```bash
+docker compose -f docker-compose.agents.yml up --build
+```
+
+Then open `http://localhost:8000`.
+
+### Cloud deployment checklist
+
+1. Build and push image to your container registry.
+2. Deploy one service per agent + one orchestrator service.
+3. Expose only the orchestrator publicly; keep agent services internal/private.
+4. Inject secrets via cloud secret manager (do not store `.env` in image or git).
+5. Set orchestrator env vars (`AGENT_USE_REMOTE=true` + service URLs).
+6. Add health checks to all services (`/health`).
+7. Add autoscaling and logs/metrics/traces.
+
+### Secrets and `.env`
+
+- Local development: `.env` is loaded by `python-dotenv`.
+- Cloud: use environment variables sourced from secret manager.
+- Every agent container needs access to the LLM API key (`GROQ_API_KEY`) because each service calls the LLM provider directly.
+
+

@@ -1,0 +1,65 @@
+services:
+  orchestrator:
+    image: groq-orchestrator
+    build: .
+    container_name: groq-orchestrator
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      AGENT_USE_REMOTE: "true"
+      AGENT_EXPERT_URL: "http://expert-service:8000/invoke"
+      AGENT_CRITIC_1_URL: "http://critic-1-service:8000/invoke"
+      AGENT_CRITIC_2_URL: "http://critic-2-service:8000/invoke"
+      AGENT_REVISIONER_URL: "http://revisioner-service:8000/invoke"
+      AGENT_SUMMARIZER_URL: "http://summarizer-service:8000/invoke"
+      AGENT_REMOTE_TIMEOUT_SECONDS: "180"
+    depends_on:
+      - expert-service
+      - critic-1-service
+      - critic-2-service
+      - revisioner-service
+      - summarizer-service
+
+  expert-service:
+    image: groq-expert-service
+    build: .
+    container_name: groq-expert-service
+    command: uvicorn app.services.expert_service:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+
+  critic-1-service:
+    image: groq-critic-1-service
+    build: .
+    container_name: groq-critic-1-service
+    command: uvicorn app.services.critic_1_service:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+
+  critic-2-service:
+    image: groq-critic-2-service
+    build: .
+    container_name: groq-critic-2-service
+    command: uvicorn app.services.critic_2_service:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+
+  revisioner-service:
+    image: groq-revisioner-service
+    build: .
+    container_name: groq-revisioner-service
+    command: uvicorn app.services.revisioner_service:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+
+  summarizer-service:
+    image: groq-summarizer-service
+    build: .
+    container_name: groq-summarizer-service
+    command: uvicorn app.services.summarizer_service:app --host 0.0.0.0 --port 8000
+    env_file:
+      - .env
+
