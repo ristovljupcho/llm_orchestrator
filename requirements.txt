@@ -7,6 +7,8 @@ langchain-groq
 langchain-openai
 
 langfuse
+langserve
 python-dotenv
 fastapi
+sse-starlette
 uvicorn

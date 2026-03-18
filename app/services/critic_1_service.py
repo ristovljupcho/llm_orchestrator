@@ -1,19 +1,21 @@
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from langchain_core.runnables import RunnableLambda
+from langserve import add_routes
 
 from agents.critic_1 import critic_1
 
 
-class Critic1Request(BaseModel):
-    question: str = Field(..., min_length=1)
-    primary_answer: str = Field(..., min_length=1)
-    edge_case_analysis: str = Field(..., min_length=1)
-
-
-class Critic1Response(BaseModel):
-    output_text: str
+def run_critic_1(payload: dict[str, Any]) -> dict[str, Any]:
+    out, _ = critic_1(
+        question=payload["question"],
+        primary_answer=payload["primary_answer"],
+        edge_case_analysis=payload["edge_case_analysis"],
+    )
+    return {"output_text": out.to_prompt_string()}
 
 
 app = FastAPI(title="Critic 1 Agent Service", version="1.0.0")
@@ -24,11 +26,4 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/invoke", response_model=Critic1Response)
-def invoke(payload: Critic1Request) -> Critic1Response:
-    out, _ = critic_1(
-        question=payload.question,
-        primary_answer=payload.primary_answer,
-        edge_case_analysis=payload.edge_case_analysis,
-    )
-    return Critic1Response(output_text=out.to_prompt_string())
+add_routes(app, RunnableLambda(run_critic_1), path="/critic-1")

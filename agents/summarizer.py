@@ -7,7 +7,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from agents.critic_1 import critic_1
 from agents.critic_2 import critic_2
 from agents.expert import expert
-from agents.remote_agents import load_remote_agent_config, post_json
+from agents.remote_agents import get_remote_runnable, load_remote_agent_config
 from agents.revisioner import revisioner
 from constants import SUMMARIZER_PROMPT
 from langfuse_client import (
@@ -46,51 +46,46 @@ def _summarize_answer(
 
 def _run_remote_pipeline(question: str, invoke_config: dict[str, Any] | None) -> dict[str, str]:
     cfg = load_remote_agent_config()
-    timeout = cfg.timeout_seconds
+    run_config = invoke_config or {}
 
-    exp1 = post_json(
-        cfg.expert_url,
+    exp1 = get_remote_runnable(cfg.expert_url).invoke(
         {"question": question, "expert_type": "technical"},
-        timeout,
+        config=run_config,
     )
     exp1_text = exp1["output_text"]
 
-    exp2 = post_json(
-        cfg.expert_url,
+    exp2 = get_remote_runnable(cfg.expert_url).invoke(
         {
             "question": question,
             "expert_type": "alternative",
             "primary_answer": exp1.get("primary_answer", ""),
         },
-        timeout,
+        config=run_config,
     )
     exp2_text = exp2["output_text"]
 
-    c1 = post_json(
-        cfg.critic_1_url,
+    c1 = get_remote_runnable(cfg.critic_1_url).invoke(
         {
             "question": question,
             "primary_answer": exp1_text,
             "edge_case_analysis": exp2_text,
         },
-        timeout,
+        config=run_config,
     )
     c1_text = c1["output_text"]
 
-    c2 = post_json(
-        cfg.critic_2_url,
+    c2 = get_remote_runnable(cfg.critic_2_url).invoke(
         {
             "question": question,
             "primary_answer": exp1_text,
             "edge_case_analysis": exp2_text,
             "factual_critic_output": c1_text,
         },
-        timeout,
+        config=run_config,
     )
     c2_text = c2["output_text"]
 
-    revised = post_json(
-        cfg.revisioner_url,
+    revised = get_remote_runnable(cfg.revisioner_url).invoke(
         {
             "question": question,
             "primary_answer": exp1_text,
@@ -98,14 +93,13 @@ def _run_remote_pipeline(question: str, invoke_config: dict[str, Any] | None) ->
             "factual_critic_output": c1_text,
             "completeness_critic_output": c2_text,
         },
-        timeout,
+        config=run_config,
     )
     revised_text = revised["revised_answer"]
 
-    summary = post_json(
-        cfg.summarizer_url,
+    summary = get_remote_runnable(cfg.summarizer_url).invoke(
         {"revised_answer": revised_text},
-        timeout,
+        config=run_config,
     )
     summary_text = summary["summary"]
 

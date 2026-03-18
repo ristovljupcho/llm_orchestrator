@@ -10,12 +10,11 @@ services:
       - .env
     environment:
       AGENT_USE_REMOTE: "true"
-      AGENT_EXPERT_URL: "http://expert-service:8000/invoke"
-      AGENT_CRITIC_1_URL: "http://critic-1-service:8000/invoke"
-      AGENT_CRITIC_2_URL: "http://critic-2-service:8000/invoke"
-      AGENT_REVISIONER_URL: "http://revisioner-service:8000/invoke"
-      AGENT_SUMMARIZER_URL: "http://summarizer-service:8000/invoke"
-      AGENT_REMOTE_TIMEOUT_SECONDS: "180"
+      AGENT_EXPERT_URL: "http://expert-service:8000/expert"
+      AGENT_CRITIC_1_URL: "http://critic-1-service:8000/critic-1"
+      AGENT_CRITIC_2_URL: "http://critic-2-service:8000/critic-2"
+      AGENT_REVISIONER_URL: "http://revisioner-service:8000/revisioner"
+      AGENT_SUMMARIZER_URL: "http://summarizer-service:8000/summarizer"
     depends_on:
       - expert-service
       - critic-1-service

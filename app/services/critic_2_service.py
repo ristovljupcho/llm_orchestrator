@@ -1,20 +1,22 @@
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from langchain_core.runnables import RunnableLambda
+from langserve import add_routes
 
 from agents.critic_2 import critic_2
 
 
-class Critic2Request(BaseModel):
-    question: str = Field(..., min_length=1)
-    primary_answer: str = Field(..., min_length=1)
-    edge_case_analysis: str = Field(..., min_length=1)
-    factual_critic_output: str = Field(..., min_length=1)
-
-
-class Critic2Response(BaseModel):
-    output_text: str
+def run_critic_2(payload: dict[str, Any]) -> dict[str, Any]:
+    out, _ = critic_2(
+        question=payload["question"],
+        primary_answer=payload["primary_answer"],
+        edge_case_analysis=payload["edge_case_analysis"],
+        factual_critic_output=payload["factual_critic_output"],
+    )
+    return {"output_text": out.to_prompt_string()}
 
 
 app = FastAPI(title="Critic 2 Agent Service", version="1.0.0")
@@ -25,12 +27,4 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.post("/invoke", response_model=Critic2Response)
-def invoke(payload: Critic2Request) -> Critic2Response:
-    out, _ = critic_2(
-        question=payload.question,
-        primary_answer=payload.primary_answer,
-        edge_case_analysis=payload.edge_case_analysis,
-        factual_critic_output=payload.factual_critic_output,
-    )
-    return Critic2Response(output_text=out.to_prompt_string())
+add_routes(app, RunnableLambda(run_critic_2), path="/critic-2")

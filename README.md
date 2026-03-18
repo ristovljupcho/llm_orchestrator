@@ -136,6 +136,7 @@ When Langfuse is enabled, each stage is a span in one trace, and every LLM call 
 ## Containerized multi-service mode
 
 This repo now supports running each agent in a separate container while keeping one orchestrator API.
+Internal service-to-service communication is LangChain-native via LangServe and `RemoteRunnable`.
 
 ### New services
 
@@ -157,12 +158,11 @@ Enable remote mode with:
 
 ```bash
 AGENT_USE_REMOTE=true
-AGENT_EXPERT_URL=http://expert-service:8000/invoke
-AGENT_CRITIC_1_URL=http://critic-1-service:8000/invoke
-AGENT_CRITIC_2_URL=http://critic-2-service:8000/invoke
-AGENT_REVISIONER_URL=http://revisioner-service:8000/invoke
-AGENT_SUMMARIZER_URL=http://summarizer-service:8000/invoke
-AGENT_REMOTE_TIMEOUT_SECONDS=180
+AGENT_EXPERT_URL=http://expert-service:8000/expert
+AGENT_CRITIC_1_URL=http://critic-1-service:8000/critic-1
+AGENT_CRITIC_2_URL=http://critic-2-service:8000/critic-2
+AGENT_REVISIONER_URL=http://revisioner-service:8000/revisioner
+AGENT_SUMMARIZER_URL=http://summarizer-service:8000/summarizer
 ```
 
 ### Run with Docker Compose
