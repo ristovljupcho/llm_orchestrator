@@ -130,7 +130,23 @@ Frontend is split into modular files:
 - `frontend/css/main.css`
   - global styling
 - `frontend/js/app.js`
-  - app bootstrap, routing, API calls, UI behavior
+  - app bootstrap + page routing only
+- `frontend/js/pages/homePage.js`
+  - full Home page behavior (`/pipeline`, result tabs, stage rendering)
+- `frontend/js/pages/containersPage.js`
+  - full Containers behavior (status, actions, cooldown, realtime counters)
+- `frontend/js/pages/auditPage.js`
+  - full Audit behavior (timeline fetch/render/polling)
+- `frontend/js/pages/docsPage.js`
+  - full Docs behavior (`/api/docs` fetch and rendering)
+- `frontend/js/shared/api.js`
+  - shared fetch helpers
+- `frontend/js/shared/modal.js`
+  - shared confirmation modal
+- `frontend/js/shared/markdown.js`
+  - shared markdown renderers
+- `frontend/js/shared/utils.js`
+  - shared formatters/state helpers
 - `frontend/fragments/navbar.html`
 - `frontend/fragments/home.html`
 - `frontend/fragments/containers.html`
