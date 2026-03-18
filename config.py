@@ -32,7 +32,7 @@ def load_config() -> AppConfig:
     if not groq_api_key:
         raise ValueError("GROQ_API_KEY is missing from environment!")
 
-    groq_model = os.getenv("GROQ_MODEL", "llama-3.1-70b-versatile")
+    groq_model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
     lf_enabled = os.getenv("LANGFUSE_ENABLED", "false").lower() == "true"
 
     lf_secret = os.getenv("LANGFUSE_SECRET_KEY")

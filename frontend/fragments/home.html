@@ -1,0 +1,55 @@
+<div id="mainPage">
+    <h1 class="brand">LLM Orchestrator</h1>
+    <div class="pipeline-diagram" aria-label="Pipeline flow">
+      <span class="label">Multi-agent pipeline</span>
+      <div class="flow">
+        <span class="step expert"><span class="step-num">1</span>Expert</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6h16m0 0l-4-4m4 4l-4 4"/></svg></span>
+        <span class="step critics"><span class="step-num">2</span>Critics</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6h16m0 0l-4-4m4 4l-4 4"/></svg></span>
+        <span class="step revision"><span class="step-num">3</span>Revision</span>
+        <span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 6h16m0 0l-4-4m4 4l-4 4"/></svg></span>
+        <span class="step summary"><span class="step-num">4</span>Summary</span>
+      </div>
+    </div>
+
+    <div class="input-window">
+      <label for="prompt"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Prompt</label>
+      <textarea
+        id="prompt"
+        placeholder="Enter your question or task. The pipeline will run Expert 1 → Expert 2 → Critic 1 → Critic 2 → Revisioner → Summarizer."
+        autofocus
+      ></textarea>
+      <div class="actions">
+        <button type="button" class="btn-generate" id="btnGenerate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg>Generate</button>
+        <span class="status" id="status"></span>
+      </div>
+    </div>
+
+    <div class="results-section" id="resultsSection">
+      <nav class="results-nav" id="resultsNav">
+        <button type="button" class="nav-tab active" data-panel="summary"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>Summary</button>
+        <button type="button" class="nav-tab" data-panel="pipeline"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v4"/><path d="M12 18v4"/><path d="M4.93 4.93l2.83 2.83"/><path d="M16.24 16.24l2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/><path d="M4.93 19.07l2.83-2.83"/><path d="M16.24 7.76l2.83-2.83"/><circle cx="12" cy="12" r="3"/></svg>Full pipeline</button>
+      </nav>
+      <div class="langfuse-bar" id="langfuseBar" style="display: none;">
+        <a href="#" id="langfuseLink" target="_blank" rel="noopener"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>View in Langfuse</a>
+      </div>
+      <div class="result-panel active" id="panelSummary" data-panel="summary">
+        <div class="revision-window" id="revisionResult">
+          <div class="body" id="revisionBody">
+            <div class="empty" id="revisionEmpty">Run the pipeline to see the summary.</div>
+            <div id="revisionContent" class="stage-content markdown" style="display: none;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="result-panel" id="panelPipeline" data-panel="pipeline">
+        <div class="pipeline-window" id="results">
+          <div class="header">Full pipeline</div>
+          <div class="body" id="pipelineBody">
+            <div class="empty" id="emptyState">Run the pipeline to see answers from each stage.</div>
+            <div id="stages" style="display: none;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    </div>

@@ -1,192 +1,301 @@
 # LLM Orchestrator
 
-A **multi-agent LLM pipeline** that runs a user question through several stages (Expert → Critics → Revision → Summary) and returns both intermediate outputs and a final answer. Built with **LangChain**, **Groq**, and **FastAPI**, with optional **Langfuse** observability and a **web frontend**.
+A multi-agent LLM system built with FastAPI + LangChain + Groq.
 
-## Features
+It can run in two modes:
+- local in-process pipeline (single app)
+- remote containerized pipeline (one orchestrator + one container per agent)
 
-- **Pipeline:** Expert 1 → Expert 2 → Critic 1 → Critic 2 → Revisioner → Summarizer
-- **Web UI:** Single-page app with prompt input, Summary / Full pipeline tabs, and a “View in Langfuse” link when tracing is enabled
-- **Documentation:** In-app Documentation page that renders this README
-- **API:** `POST /pipeline` for programmatic runs; `GET /api/docs` for README content; `GET /health` for health checks
-- **Langfuse:** Optional full tracing (spans per agent, token usage, latency, model, response) with trace URL returned in the API and shown in the UI
+The app includes a web UI, pipeline API, container control API, and audit logging for container actions.
 
-## Tech stack
+## What It Does
 
-- **LangChain** – prompt templates and LLM chains
-- **Groq** (`langchain-groq`) – LLM inference
-- **FastAPI** – API and static frontend serving
-- **Langfuse** – optional tracing and observability
-- **Frontend** – vanilla HTML/CSS/JS (no framework), dark theme with purple/pink accents
+A user question flows through these stages:
+1. Expert (primary answer)
+2. Expert (edge-case / alternative analysis)
+3. Critic 1 (factual critique)
+4. Critic 2 (completeness critique)
+5. Revisioner (improved answer)
+6. Summarizer (final user-facing summary)
 
-## Repository layout
+The API returns all intermediate outputs plus the final summary.
 
-| Path | Description |
-|------|-------------|
-| `app/main.py` | FastAPI app: `POST /pipeline`, `GET /health`, `GET /api/docs`, static frontend mount |
-| `frontend/index.html` | Web UI: Home (pipeline), Documentation (README), nav, results tabs |
-| `pipelines/full_pipeline.py` | Runs the full pipeline via the summarizer orchestrator |
-| `agents/` | Expert, Critic 1, Critic 2, Revisioner, Summarizer (prompts + LLM calls) |
-| `llm_providers/` | Groq client; DeepSeek helper (not wired into pipeline) |
-| `constants.py` | Prompt templates and per-agent model/temperature config |
-| `config.py` | `.env` loading and app config |
-| `langfuse_client.py` | Langfuse client, trace wrapper, LangChain callback handler, trace URL builder |
-| `schemas.py` | Pydantic models for structured LLM outputs |
-| `parse_structured.py` | Parse LLM JSON into schemas with fallbacks |
+## Architecture
 
-## Requirements
+### Services
 
-- **Python 3.12+**
-- **Groq API key** (required)
-- **Langfuse** keys (optional, for tracing and “View in Langfuse” in the UI)
+- `groq-orchestrator`
+  - FastAPI app (`app/main.py`)
+  - serves UI + API
+  - orchestrates multi-agent flow
+  - optionally controls container lifecycle through Docker socket
+- `groq-expert-service`
+  - LangServe endpoint: `/expert`
+- `groq-critic-1-service`
+  - LangServe endpoint: `/critic-1`
+- `groq-critic-2-service`
+  - LangServe endpoint: `/critic-2`
+- `groq-revisioner-service`
+  - LangServe endpoint: `/revisioner`
+- `groq-summarizer-service`
+  - LangServe endpoint: `/summarizer`
 
-Install dependencies:
+### High-Level Data Flow
 
-```bash
-pip install -r requirements.txt
+```text
+Browser/UI
+  -> POST /pipeline (orchestrator)
+  -> Expert (technical)
+  -> Expert (alternative)
+  -> Critic 1
+  -> Critic 2
+  -> Revisioner
+  -> Summarizer
+  -> aggregated response to UI
 ```
 
-## Configuration (.env)
+### Container Communication
 
-Create a `.env` file in the project root:
+In remote mode, the orchestrator uses internal service DNS names from Docker Compose:
+- `http://expert-service:8000/expert`
+- `http://critic-1-service:8000/critic-1`
+- `http://critic-2-service:8000/critic-2`
+- `http://revisioner-service:8000/revisioner`
+- `http://summarizer-service:8000/summarizer`
 
-```bash
-# Required
-GROQ_API_KEY=your_groq_key
-GROQ_MODEL=llama-3.1-70b-versatile
+Transport is HTTP through LangServe/`RemoteRunnable`.
 
-# Optional: Langfuse (traces + "View in Langfuse" link in UI)
-LANGFUSE_ENABLED=false
-LANGFUSE_PUBLIC_KEY=pk_...
-LANGFUSE_SECRET_KEY=sk_...
-LANGFUSE_HOST=https://cloud.langfuse.com
-# Optional: for direct trace links (Project Settings → Project ID in Langfuse)
-# LANGFUSE_PROJECT_ID=your_project_id
+## Runtime Modes
 
-# Optional: DeepSeek (helper only, not used by pipeline)
-# DEEPSEEK_API_KEY=...
-# DEEPSEEK_API_BASE=https://api.deepseek.com/v1
-```
+### Local mode
+- `AGENT_USE_REMOTE=false` (default)
+- Agents execute in-process from `agents/*.py`
 
-- `GROQ_MODEL` is the default for most agents; `constants.py` can override model/temperature per expert.
-- If `LANGFUSE_ENABLED=true` but keys are missing, tracing is a no-op.
+### Remote mode
+- `AGENT_USE_REMOTE=true`
+- Orchestrator calls each agent over HTTP
+- Recommended for containerized deployments and service isolation
+
+## API Surface
+
+### Pipeline
+
+- `GET /health`
+  - returns `{ "status": "ok" }`
+- `POST /pipeline`
+  - request: `{ "question": "..." }`
+  - response fields:
+    - `question`
+    - `expert_technical`
+    - `expert_alternative`
+    - `critic_1`
+    - `critic_2`
+    - `revised_answer`
+    - `summary`
+    - `trace_id` (optional)
+    - `trace_url` (optional)
+
+### Docs
+
+- `GET /api/docs`
+  - returns `{ "content": "<README markdown>" }`
+
+### Container Management
+
+- `GET /api/containers/status`
+  - returns status for managed containers:
+    - `name`, `state`, `status`, `health`
+    - `uptime_seconds`, `started_at`, `restart_count`
+    - `cooldown_remaining_seconds`, `protected`
+
+- `POST /api/containers/{container_name}/action`
+  - body: `{ "action": "start|stop|restart" }`
+  - server-side protections:
+    - orchestrator container is protected (`groq-orchestrator`)
+    - cooldown lock enforced (`429` when active)
+    - action allow-list (`start`, `stop`, `restart`)
+
+- `GET /api/containers/audit?limit=...`
+  - returns action timeline (newest first)
+  - each item includes:
+    - `timestamp`, `container`, `action`, `result`
+    - `detail`, `state_before`, `state_after`
+
+## Frontend Architecture
+
+Frontend is split into modular files:
+
+- `frontend/index.html`
+  - app shell, favicon, CSS/JS includes
+- `frontend/css/main.css`
+  - global styling
+- `frontend/js/app.js`
+  - app bootstrap, routing, API calls, UI behavior
+- `frontend/fragments/navbar.html`
+- `frontend/fragments/home.html`
+- `frontend/fragments/containers.html`
+- `frontend/fragments/audit.html`
+- `frontend/fragments/docs.html`
+- `frontend/fragments/modal.html`
+
+`app.js` loads fragments and mounts them into `#appRoot`.
+
+### UI Pages
+
+- Home
+  - pipeline execution + summary/full-pipeline tabs
+- Containers
+  - states, action buttons, cooldown, uptime, restart count
+  - transient UI states:
+    - `deploying` when start is in flight
+    - `restarting` when restart is in flight
+    - `exiting` when stop is in flight
+- Audit
+  - container action timeline
+- Docs
+  - renders `README.md`
+
+## LLM + Chain Design
+
+### Prompt and model config
+
+- prompts and per-agent model settings: `constants.py`
+- default provider config: `config.py` + `llm_providers/groq.py`
+- structured outputs: `schemas.py`
+- robust parsing and fallback repair: `parse_structured.py`
+
+### Pipeline orchestrator
+
+- entrypoint: `pipelines/full_pipeline.py`
+- orchestration logic: `agents/summarizer.py`
+  - chooses local vs remote mode
+  - runs ordered stages
+  - returns aggregated outputs
+
+### Observability
+
+- optional Langfuse integration: `langfuse_client.py`
+- one trace per pipeline run
+- callback handler logs model, tokens, latency, generations
+- `trace_id` and `trace_url` returned to UI when enabled
+
+## Repository Layout
+
+- `app/main.py` - API server + static frontend mount
+- `app/services/*.py` - LangServe wrappers for each remote agent
+- `agents/*.py` - core agent logic and orchestrator
+- `pipelines/full_pipeline.py` - pipeline entrypoint
+- `constants.py` - prompts, per-stage model/temperature
+- `schemas.py` - structured output schemas
+- `parse_structured.py` - JSON extraction/repair/validation
+- `config.py` - env loading
+- `langfuse_client.py` - tracing integration
+- `frontend/` - modular UI assets
+- `docker-compose.agents.yml` - multi-container deployment
+- `Dockerfile` - service image
+
+## Environment Variables
+
+### Required
+
+- `GROQ_API_KEY`
+
+### Common
+
+- `GROQ_MODEL` (default fallback model)
+- `AGENT_USE_REMOTE`
+- `AGENT_EXPERT_URL`
+- `AGENT_CRITIC_1_URL`
+- `AGENT_CRITIC_2_URL`
+- `AGENT_REVISIONER_URL`
+- `AGENT_SUMMARIZER_URL`
+
+### Langfuse (optional)
+
+- `LANGFUSE_ENABLED`
+- `LANGFUSE_PUBLIC_KEY`
+- `LANGFUSE_SECRET_KEY`
+- `LANGFUSE_HOST`
+- `LANGFUSE_PROJECT_ID`
+
+### Container control tuning
+
+- `CONTAINER_ACTION_COOLDOWN_SECONDS` (default: `8`)
+- `CONTAINER_AUDIT_LOG_LIMIT` (default: `500`)
+
+### Optional helper provider
+
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_API_BASE`
 
 ## Run
 
-### Web UI (recommended)
-
-Start the server:
+### Local app
 
 ```bash
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-Open **http://localhost:8000** in a browser. Use **Home** to run the pipeline (prompt → Generate → Summary or Full pipeline). Use **Documentation** to read this README in the app.
+Open: `http://localhost:8000`
 
-### CLI
-
-```bash
-python main.py
-```
-
-You’ll be prompted for a question; the CLI prints each stage and the final summary.
-
-### API
-
-Health check:
-
-```bash
-curl http://localhost:8000/health
-```
-
-Run the pipeline:
-
-```bash
-curl -X POST http://localhost:8000/pipeline \
-  -H "Content-Type: application/json" \
-  -d '{"question": "Explain vector databases"}'
-```
-
-Response fields: `question`, `expert_technical`, `expert_alternative`, `critic_1`, `critic_2`, `revised_answer`, `summary`, and when Langfuse is enabled: `trace_id`, `trace_url`.
-
-Documentation content (README):
-
-```bash
-curl http://localhost:8000/api/docs
-```
-
-Returns `{"content": "# LLM Orchestrator\n\n..."}`.
-
-## Pipeline stages
-
-1. **Expert 1 (technical)** – Primary technical answer
-2. **Expert 2 (alternative)** – Different perspective / edge cases
-3. **Critic 1** – Factual critique of both expert answers
-4. **Critic 2** – Completeness critique (experts + Critic 1)
-5. **Revisioner** – Revised answer incorporating critiques
-6. **Summarizer** – Broader final summary for the user
-
-When Langfuse is enabled, each stage is a span in one trace, and every LLM call is logged with tokens, latency, and full input/output.
-
-## Extending the system
-
-- Add a new agent in `agents/` (prompt + LLM call, optional `invoke_config` for Langfuse).
-- Wire it into the orchestrator in `agents/summarizer.py` (and add a span if using Langfuse).
-- Update the pipeline response and frontend if you expose the new output (e.g. new tab or field).
-
-## Containerized multi-service mode
-
-This repo now supports running each agent in a separate container while keeping one orchestrator API.
-Internal service-to-service communication is LangChain-native via LangServe and `RemoteRunnable`.
-
-### New services
-
-- `app.main:app` -> orchestrator + frontend (`/pipeline`), container `groq-orchestrator`
-- `app.services.expert_service:app`, container `groq-expert-service`
-- `app.services.critic_1_service:app`, container `groq-critic-1-service`
-- `app.services.critic_2_service:app`, container `groq-critic-2-service`
-- `app.services.revisioner_service:app`, container `groq-revisioner-service`
-- `app.services.summarizer_service:app`, container `groq-summarizer-service`
-
-### Runtime switch
-
-The orchestrator can run in two modes:
-
-- Local mode (default): all agents run in-process
-- Remote mode: orchestrator calls agent services over HTTP
-
-Enable remote mode with:
-
-```bash
-AGENT_USE_REMOTE=true
-AGENT_EXPERT_URL=http://expert-service:8000/expert
-AGENT_CRITIC_1_URL=http://critic-1-service:8000/critic-1
-AGENT_CRITIC_2_URL=http://critic-2-service:8000/critic-2
-AGENT_REVISIONER_URL=http://revisioner-service:8000/revisioner
-AGENT_SUMMARIZER_URL=http://summarizer-service:8000/summarizer
-```
-
-### Run with Docker Compose
+### Docker Compose
 
 ```bash
 docker compose -f docker-compose.agents.yml up --build
 ```
 
-Then open `http://localhost:8000`.
+Open: `http://localhost:8000`
 
-### Cloud deployment checklist
+## Docker Notes
 
-1. Build and push image to your container registry.
-2. Deploy one service per agent + one orchestrator service.
-3. Expose only the orchestrator publicly; keep agent services internal/private.
-4. Inject secrets via cloud secret manager (do not store `.env` in image or git).
-5. Set orchestrator env vars (`AGENT_USE_REMOTE=true` + service URLs).
-6. Add health checks to all services (`/health`).
-7. Add autoscaling and logs/metrics/traces.
+Container actions from the UI/API require Docker socket access in orchestrator.
 
-### Secrets and `.env`
+Compose includes:
 
-- Local development: `.env` is loaded by `python-dotenv`.
-- Cloud: use environment variables sourced from secret manager.
-- Every agent container needs access to the LLM API key (`GROQ_API_KEY`) because each service calls the LLM provider directly.
+```yaml
+volumes:
+  - /var/run/docker.sock:/var/run/docker.sock:ro
+```
 
+Without this mount, `/api/containers/status` and action endpoints cannot control/read container state.
 
+## Security Notes
+
+- Keep agent services private/internal; expose only orchestrator publicly.
+- Do not commit real secrets in `.env`.
+- Docker socket access is powerful even in read-only mount scenarios; restrict where this stack runs.
+- Orchestrator container is hard-protected from UI/API actions to prevent self-stop.
+
+## Troubleshooting
+
+### `.env not found`
+Create `.env` in project root.
+
+### Groq model decommissioned
+Use a supported model (example: `llama-3.3-70b-versatile`).
+
+### Containers page empty
+Ensure frontend files are rebuilt and browser cache is cleared.
+
+### Container actions return 429
+Cooldown lock is active. Wait for `cooldown_remaining_seconds` to reach zero.
+
+### Container control endpoints fail
+Verify Docker socket mount is present and accessible by orchestrator.
+
+## Extending
+
+### Add a new agent stage
+1. Implement agent logic in `agents/`.
+2. Add service wrapper in `app/services/` if remote mode needs it.
+3. Wire stage into orchestrator sequence in `agents/summarizer.py`.
+4. Update response contract/UI rendering as needed.
+
+### Add UI page
+1. Create fragment in `frontend/fragments/`.
+2. Update `frontend/js/app.js` bootstrap and nav routing.
+3. Style in `frontend/css/main.css`.
+
+---
+
+This README is the source for the in-app Docs page (`GET /api/docs`).
