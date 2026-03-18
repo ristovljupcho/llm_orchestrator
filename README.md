@@ -7,6 +7,7 @@ It can run in two modes:
 - remote containerized pipeline (one orchestrator + one container per agent)
 
 The app includes a web UI, pipeline API, container control API, and audit logging for container actions.
+It now also stores persistent chat history in Postgres.
 
 ## What It Does
 
@@ -26,9 +27,12 @@ The API returns all intermediate outputs plus the final summary.
 
 - `groq-orchestrator`
   - FastAPI app (`app/main.py`)
-  - serves UI + API
+  - serves API
   - orchestrates multi-agent flow
   - optionally controls container lifecycle through Docker socket
+- `front-end`
+  - dedicated Nginx container for the web UI
+  - proxies `/api`, `/pipeline`, and `/health` to the orchestrator
 - `groq-expert-service`
   - LangServe endpoint: `/expert`
 - `groq-critic-1-service`
@@ -39,11 +43,14 @@ The API returns all intermediate outputs plus the final summary.
   - LangServe endpoint: `/revisioner`
 - `groq-summarizer-service`
   - LangServe endpoint: `/summarizer`
+- `llm-orchestrator-postgres`
+  - private Postgres container for chat history persistence
 
 ### High-Level Data Flow
 
 ```text
 Browser/UI
+  -> GET /api/conversations
   -> POST /pipeline (orchestrator)
   -> Expert (technical)
   -> Expert (alternative)
@@ -51,6 +58,7 @@ Browser/UI
   -> Critic 2
   -> Revisioner
   -> Summarizer
+  -> persist messages + pipeline run in Postgres
   -> aggregated response to UI
 ```
 
@@ -83,8 +91,9 @@ Transport is HTTP through LangServe/`RemoteRunnable`.
 - `GET /health`
   - returns `{ "status": "ok" }`
 - `POST /pipeline`
-  - request: `{ "question": "..." }`
+  - request: `{ "question": "...", "conversation_id": "optional" }`
   - response fields:
+    - `conversation_id`
     - `question`
     - `expert_technical`
     - `expert_alternative`
@@ -92,8 +101,22 @@ Transport is HTTP through LangServe/`RemoteRunnable`.
     - `critic_2`
     - `revised_answer`
     - `summary`
+    - `user_message_id`
+    - `assistant_message_id`
     - `trace_id` (optional)
     - `trace_url` (optional)
+
+### Chat History
+
+- `GET /api/conversations`
+  - returns saved conversations ordered by most recently updated
+- `POST /api/conversations`
+  - creates an empty conversation row
+- `GET /api/conversations/{conversation_id}`
+  - returns:
+    - conversation metadata
+    - ordered message history
+    - latest persisted pipeline run
 
 ### Docs
 
@@ -159,6 +182,8 @@ Frontend is split into modular files:
 ### UI Pages
 
 - Home
+  - persistent conversation sidebar
+  - conversation transcript
   - pipeline execution + summary/full-pipeline tabs
 - Containers
   - states, action buttons, cooldown, uptime, restart count
@@ -208,6 +233,11 @@ Frontend is split into modular files:
 - `langfuse_client.py` - tracing integration
 - `frontend/` - modular UI assets
 - `docker-compose.agents.yml` - multi-container deployment
+- `Dockerfile.frontend` - frontend image
+- `nginx/frontend.conf` - frontend static hosting + API proxy config
+- `db.py` - SQLAlchemy engine/session/bootstrap
+- `db_models.py` - Postgres-backed conversation/message/pipeline-run models
+- `chat_history.py` - persistence helpers and serializers
 - `Dockerfile` - service image
 
 ## Environment Variables
@@ -220,6 +250,7 @@ Frontend is split into modular files:
 
 - `GROQ_MODEL` (default fallback model)
 - `AGENT_USE_REMOTE`
+- `DATABASE_URL`
 - `AGENT_EXPERT_URL`
 - `AGENT_CRITIC_1_URL`
 - `AGENT_CRITIC_2_URL`
@@ -238,6 +269,9 @@ Frontend is split into modular files:
 
 - `CONTAINER_ACTION_COOLDOWN_SECONDS` (default: `8`)
 - `CONTAINER_AUDIT_LOG_LIMIT` (default: `500`)
+- `POSTGRES_DB` (Compose default: `llm_orchestrator`)
+- `POSTGRES_USER` (Compose default: `postgres`)
+- `POSTGRES_PASSWORD` (Compose default: `postgres`)
 
 ### Optional helper provider
 
@@ -260,7 +294,9 @@ Open: `http://localhost:8000`
 docker compose -f docker-compose.agents.yml up --build
 ```
 
-Open: `http://localhost:8000`
+Open UI: `http://localhost:8080`
+
+API stays on: `http://localhost:8000`
 
 ## Docker Notes
 
@@ -275,12 +311,15 @@ volumes:
 
 Without this mount, `/api/containers/status` and action endpoints cannot control/read container state.
 
+Postgres runs as a separate internal container and is not exposed publicly by default.
+
 ## Security Notes
 
 - Keep agent services private/internal; expose only orchestrator publicly.
+- Keep Postgres private/internal; only the orchestrator needs database access.
 - Do not commit real secrets in `.env`.
 - Docker socket access is powerful even in read-only mount scenarios; restrict where this stack runs.
-- Orchestrator container is hard-protected from UI/API actions to prevent self-stop.
+- Orchestrator and Postgres containers are hard-protected from UI/API actions to prevent accidental outages.
 
 ## Troubleshooting
 

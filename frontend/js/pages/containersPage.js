@@ -1,7 +1,7 @@
 import { getJson, postJson } from "../shared/api.js";
 import { badgeClass, formatDuration } from "../shared/utils.js";
 
-const PROTECTED_CONTAINERS = new Set(["groq-orchestrator"]);
+const FALLBACK_PROTECTED_CONTAINERS = new Set(["groq-orchestrator", "database"]);
 
 export class ContainersPage {
   constructor({ confirmAction, onActionCompleted }) {
@@ -28,7 +28,11 @@ export class ContainersPage {
       const containerName = btn.getAttribute("data-container");
       const action = btn.getAttribute("data-action");
       if (!containerName || !action) return;
-      if (PROTECTED_CONTAINERS.has(containerName)) return;
+      const item = Array.isArray(this.lastData?.containers)
+        ? this.lastData.containers.find((entry) => entry.name === containerName)
+        : null;
+      const isProtected = item ? Boolean(item.protected) : FALLBACK_PROTECTED_CONTAINERS.has(containerName);
+      if (isProtected) return;
       const ok = await this.confirmAction(this.actionConfirmationMessage(containerName, action));
       if (!ok) return;
       await this.runAction(containerName, action, btn);
@@ -103,7 +107,7 @@ export class ContainersPage {
       const name = item.name || "unknown";
       const state = this.getVisualState(item);
       const health = item.health || null;
-      const isProtected = PROTECTED_CONTAINERS.has(name);
+      const isProtected = Boolean(item.protected) || FALLBACK_PROTECTED_CONTAINERS.has(name);
       const isRunning = String(state).toLowerCase() === "running";
       const cooldownRemaining = Math.max(0, Number(item.cooldown_remaining_seconds || 0));
       const cooldownActive = cooldownRemaining > 0;

@@ -10,21 +10,26 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from chat_history import create_conversation, ensure_conversation, get_conversation_detail, list_conversations, store_pipeline_result
+from db import get_session, init_database
 from langfuse_client import get_trace_url
 from pipelines.full_pipeline import run_full_pipeline
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = ROOT_DIR / "frontend"
 README_PATH = ROOT_DIR / "README.md"
+SERVE_FRONTEND = os.getenv("SERVE_FRONTEND", "true").lower() == "true"
 CONTAINER_NAMES = [
+    "front-end",
     "groq-orchestrator",
+    "database",
     "groq-expert-service",
     "groq-critic-1-service",
     "groq-critic-2-service",
     "groq-revisioner-service",
     "groq-summarizer-service",
 ]
-PROTECTED_CONTAINERS = {"groq-orchestrator"}
+PROTECTED_CONTAINERS = {"groq-orchestrator", "database"}
 ALLOWED_CONTAINER_ACTIONS = {"start", "stop", "restart"}
 ACTION_COOLDOWN_SECONDS = int(os.getenv("CONTAINER_ACTION_COOLDOWN_SECONDS", "8"))
 AUDIT_LOG_LIMIT = int(os.getenv("CONTAINER_AUDIT_LOG_LIMIT", "500"))
@@ -37,11 +42,13 @@ class PipelineRequest(BaseModel):
     """Payload schema for running the Groq pipeline."""
 
     question: str = Field(..., min_length=1, description="User question to send through the pipeline.")
+    conversation_id: str | None = Field(default=None, description="Optional existing conversation identifier.")
 
 
 class PipelineResponse(BaseModel):
     """Response schema with all intermediate agent outputs."""
 
+    conversation_id: str
     question: str
     expert_technical: str
     expert_alternative: str
@@ -49,12 +56,18 @@ class PipelineResponse(BaseModel):
     critic_2: str
     revised_answer: str
     summary: str
+    user_message_id: str
+    assistant_message_id: str
     trace_id: str | None = None
     trace_url: str | None = None
 
 
 class ContainerActionRequest(BaseModel):
     action: str = Field(..., description="Container action: start, stop, restart")
+
+
+class ConversationCreateRequest(BaseModel):
+    title: str | None = Field(default=None, max_length=160)
 
 
 def _utc_now_iso() -> str:
@@ -287,6 +300,11 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+def startup_event():
+    init_database()
+
+
 @app.get("/health", tags=["system"])
 def health_check():
     """Simple health-check endpoint for load balancers."""
@@ -303,6 +321,36 @@ def get_docs():
         return {"content": content}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
+
+
+@app.get("/api/conversations", tags=["chat"])
+def get_conversations():
+    with get_session() as session:
+        return {
+            "items": list_conversations(session),
+        }
+
+
+@app.post("/api/conversations", tags=["chat"])
+def post_conversation(payload: ConversationCreateRequest):
+    with get_session() as session:
+        conversation = create_conversation(session, title=payload.title)
+        return {
+            "id": conversation.id,
+            "title": conversation.title,
+            "created_at": conversation.created_at.isoformat(),
+            "updated_at": conversation.updated_at.isoformat(),
+            "message_count": 0,
+        }
+
+
+@app.get("/api/conversations/{conversation_id}", tags=["chat"])
+def get_conversation(conversation_id: str):
+    with get_session() as session:
+        detail = get_conversation_detail(session, conversation_id)
+        if detail is None:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        return detail
 
 
 @app.get("/api/containers/status", tags=["system"])
@@ -333,17 +381,35 @@ def run_pipeline(payload: PipelineRequest):
     Run the full Groq pipeline and return every agent response.
     """
     try:
+        if payload.conversation_id:
+            with get_session() as session:
+                conversation = ensure_conversation(session, payload.conversation_id)
+                if conversation is None:
+                    raise HTTPException(status_code=404, detail="Conversation not found")
+
         result = run_full_pipeline(payload.question)
         trace_id = result.get("trace_id")
         trace_url = get_trace_url(trace_id) if trace_id else None
+        with get_session() as session:
+            conversation, user_message, assistant_message, _pipeline_run = store_pipeline_result(
+                session,
+                question=payload.question,
+                result=result,
+                conversation_id=payload.conversation_id,
+            )
         return {
+            "conversation_id": conversation.id,
             "question": payload.question,
             **result,
+            "user_message_id": user_message.id,
+            "assistant_message_id": assistant_message.id,
             "trace_url": trace_url,
         }
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
-if FRONTEND_DIR.is_dir():
+if SERVE_FRONTEND and FRONTEND_DIR.is_dir():
     app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

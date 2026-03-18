@@ -2,9 +2,14 @@
     :root {
       --bg: #0a0c10;
       --bg-elevated: #111318;
-      --surface: #161a22;
-      --surface-hover: #1c212b;
-      --border: #252a36;
+      --surface: #151922;
+      --surface-hover: #1a1f2b;
+      --border: #2a3142;
+      --panel-surface: linear-gradient(180deg, rgba(20, 24, 33, 0.96), rgba(17, 20, 28, 0.94));
+      --panel-border: rgba(102, 112, 145, 0.22);
+      --purple-accent: #b185ff;
+      --purple-accent-soft: rgba(177, 133, 255, 0.16);
+      --purple-accent-strong: rgba(177, 133, 255, 0.28);
       --text: #e6e9ef;
       --text-muted: #8b92a4;
       --accent: #f0a84a;
@@ -16,6 +21,32 @@
 
     * {
       box-sizing: border-box;
+      scrollbar-width: thin;
+      scrollbar-color: #394257 #11151d;
+    }
+
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: #11151d;
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #2f3646, #464f66);
+      border-radius: 999px;
+      border: 2px solid #11151d;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #4a5370, #626d89);
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: #11151d;
     }
 
     @keyframes fadeInUp {
@@ -115,6 +146,12 @@
       animation-fill-mode: both, none;
     }
 
+    .top-nav-title.brand {
+      margin-bottom: 0;
+      font-size: 1.65rem;
+      white-space: nowrap;
+    }
+
     .pipeline-diagram {
       display: flex;
       align-items: center;
@@ -123,9 +160,10 @@
       gap: 0.35rem 0.5rem;
       margin-bottom: 2rem;
       padding: 1rem 1.25rem;
-      background: rgba(22, 26, 34, 0.6);
-      border: 1px solid var(--border);
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
       border-radius: 14px;
+      box-shadow: 0 12px 28px rgba(4, 6, 12, 0.22);
       animation: fadeInUp 0.6s ease-out 0.1s both;
     }
     .pipeline-diagram .label {
@@ -151,8 +189,8 @@
       align-items: center;
       gap: 0.4rem;
       padding: 0.5rem 0.9rem;
-      background: var(--bg-elevated);
-      border: 1px solid var(--border);
+      background: rgba(17, 20, 29, 0.94);
+      border: 1px solid rgba(92, 103, 140, 0.22);
       border-radius: 10px;
       font-size: 0.85rem;
       font-weight: 600;
@@ -190,15 +228,18 @@
       display: block;
     }
 
-    .input-window {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      margin-bottom: 1rem;
+    .input-window,
+    .chat-window .composer {
+      padding: 1.1rem 1.15rem 1.15rem;
     }
 
-    .input-window label {
+    .chat-window .composer {
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .input-window label,
+    .chat-window .composer label {
       display: block;
       font-family: "Lato", sans-serif;
       font-weight: 600;
@@ -209,7 +250,8 @@
       letter-spacing: 0.04em;
     }
 
-    .input-window textarea {
+    .input-window textarea,
+    .chat-window .composer textarea {
       width: 100%;
       min-height: 120px;
       padding: 1rem;
@@ -223,12 +265,14 @@
       transition: border-color 0.2s, box-shadow 0.25s ease;
     }
 
-    .input-window textarea::placeholder {
+    .input-window textarea::placeholder,
+    .chat-window .composer textarea::placeholder {
       color: var(--text-muted);
       opacity: 0.8;
     }
 
-    .input-window textarea:focus {
+    .input-window textarea:focus,
+    .chat-window .composer textarea:focus {
       outline: none;
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-dim);
@@ -326,11 +370,12 @@
     .status.success .status-dots { display: none; }
 
     .pipeline-window {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
       border-radius: 12px;
       overflow: hidden;
       margin-top: 2rem;
+      box-shadow: 0 12px 28px rgba(4, 6, 12, 0.22);
     }
 
     .pipeline-window .header {
@@ -424,10 +469,11 @@
       display: flex;
       gap: 0;
       margin-top: 1.5rem;
-      border-bottom: 1px solid var(--border);
-      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--panel-border);
+      background: var(--panel-surface);
       border-radius: 12px 12px 0 0;
       overflow: hidden;
+      box-shadow: 0 12px 28px rgba(4, 6, 12, 0.18);
     }
     .results-nav .nav-tab {
       flex: 1;
@@ -449,9 +495,9 @@
       transform: scale(0.98);
     }
     .results-nav .nav-tab.active {
-      color: var(--accent);
-      background: var(--surface);
-      border-bottom: 2px solid var(--accent);
+      color: var(--purple-accent);
+      background: rgba(177, 133, 255, 0.08);
+      border-bottom: 2px solid var(--purple-accent);
     }
 
     .results-section {
@@ -464,8 +510,8 @@
     }
     .results-section .result-panel {
       display: none;
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
       border-top: none;
       border-radius: 0 0 12px 12px;
       overflow: hidden;
@@ -549,10 +595,19 @@
     .top-nav {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
+      justify-content: space-between;
+      gap: 1rem;
       margin-bottom: 1.5rem;
       padding-bottom: 1rem;
       border-bottom: 1px solid var(--border);
+    }
+    .top-nav-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.5rem;
+      margin-left: auto;
+      flex-wrap: wrap;
     }
     .top-nav a, .top-nav button.link-style {
       font-family: "Lato", sans-serif;
@@ -592,10 +647,11 @@
       animation: slideIn 0.45s ease-out;
     }
     .docs-window {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
       border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 12px 28px rgba(4, 6, 12, 0.22);
     }
     .docs-window .header {
       font-family: "Lato", sans-serif;
@@ -644,10 +700,11 @@
       animation: slideIn 0.45s ease-out;
     }
     .containers-window {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
       border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 12px 28px rgba(4, 6, 12, 0.22);
     }
     .containers-window .header {
       font-family: "Lato", sans-serif;
@@ -787,10 +844,11 @@
       animation: slideIn 0.45s ease-out;
     }
     .audit-window {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
       border-radius: 12px;
       overflow: hidden;
+      box-shadow: 0 12px 28px rgba(4, 6, 12, 0.22);
     }
     .audit-window .header {
       font-family: "Lato", sans-serif;
@@ -963,5 +1021,226 @@
     .btn-modal.primary:hover {
       background: var(--accent-hover);
       color: #0a0c10;
+    }
+
+    .app {
+      max-width: 1320px;
+      padding: 2rem 1.5rem 3rem;
+    }
+
+    .home-shell {
+      display: grid;
+      grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    .conversation-sidebar,
+    .chat-window {
+      background: var(--panel-surface);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+      backdrop-filter: blur(18px);
+    }
+
+    .conversation-sidebar {
+      position: sticky;
+      top: 1.5rem;
+      padding: 1rem;
+      min-height: 420px;
+    }
+
+    .sidebar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-kicker {
+      color: rgba(245, 201, 141, 0.78);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.7rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .sidebar-header h2 {
+      margin: 0;
+      font-family: "Lato", sans-serif;
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--purple-accent-strong);
+      background: var(--purple-accent-soft);
+      color: #dac7ff;
+      border-radius: 999px;
+      padding: 0.5rem 0.9rem;
+      font-family: "Lato", sans-serif;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(177, 133, 255, 0.22);
+      border-color: rgba(177, 133, 255, 0.42);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .conversation-list {
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .conversation-empty {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      padding: 1.25rem 0.5rem;
+    }
+
+    .conversation-item {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.02));
+      color: var(--text);
+      border-radius: 14px;
+      padding: 0.85rem 0.9rem;
+      display: grid;
+      gap: 0.25rem;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+    }
+
+    .conversation-item:hover {
+      border-color: rgba(240, 168, 74, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .conversation-item.active {
+      border-color: rgba(177, 133, 255, 0.34);
+      background: linear-gradient(180deg, rgba(177, 133, 255, 0.18), rgba(73, 48, 112, 0.2));
+      box-shadow: inset 0 0 0 1px rgba(177, 133, 255, 0.08);
+    }
+
+    .conversation-item-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+
+    .conversation-item-meta {
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .home-workspace {
+      min-width: 0;
+    }
+
+    .chat-window {
+      overflow: hidden;
+      margin-bottom: 1rem;
+    }
+
+    .chat-window .header {
+      padding: 1rem 1.15rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(177, 133, 255, 0.05);
+    }
+
+    .chat-window-heading {
+      display: grid;
+      gap: 0.2rem;
+    }
+
+    .chat-window .title {
+      font-family: "Lato", sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .chat-window .subtitle {
+      color: var(--text-muted);
+      font-size: 0.82rem;
+    }
+
+    .chat-window .body {
+      padding: 1rem 1.15rem 1.15rem;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .conversation-messages {
+      display: grid;
+      gap: 0.85rem;
+    }
+
+    .message-bubble {
+      border-radius: 16px;
+      padding: 0.9rem 1rem;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .message-bubble.user {
+      background: linear-gradient(180deg, rgba(17, 23, 35, 0.88), rgba(10, 13, 21, 0.9));
+      border-color: rgba(83, 97, 132, 0.26);
+    }
+
+    .message-bubble.assistant {
+      background: linear-gradient(180deg, rgba(177, 133, 255, 0.18), rgba(74, 48, 120, 0.22));
+      border-color: rgba(177, 133, 255, 0.26);
+    }
+
+    .message-header {
+      color: rgba(212, 194, 255, 0.84);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.45rem;
+    }
+
+    .message-body {
+      font-size: 0.92rem;
+      color: var(--text);
+    }
+
+    @media (max-width: 980px) {
+      .top-nav {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-nav-actions {
+        width: 100%;
+        justify-content: flex-start;
+        margin-left: 0;
+      }
+
+      .home-shell {
+        grid-template-columns: 1fr;
+      }
+
+      .conversation-sidebar {
+        position: static;
+        min-height: 0;
+      }
     }
   

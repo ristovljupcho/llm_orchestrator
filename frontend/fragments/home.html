@@ -1,5 +1,20 @@
-<div id="mainPage">
-    <h1 class="brand">LLM Orchestrator</h1>
+<div id="mainPage" class="home-shell">
+  <aside class="conversation-sidebar">
+    <div class="sidebar-header">
+      <div>
+        <div class="sidebar-kicker">Persistent history</div>
+        <h2>Question history</h2>
+      </div>
+      <button type="button" class="btn-secondary" id="btnNewConversation">New chat</button>
+    </div>
+    <div class="conversation-list" id="conversationList">
+      <div class="conversation-empty" id="conversationEmpty">
+        No conversations yet. Create a new chat or send a prompt to start one automatically.
+      </div>
+    </div>
+  </aside>
+
+  <section class="home-workspace">
     <div class="pipeline-diagram" aria-label="Pipeline flow">
       <span class="label">Multi-agent pipeline</span>
       <div class="flow">
@@ -13,16 +28,28 @@
       </div>
     </div>
 
-    <div class="input-window">
-      <label for="prompt"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Prompt</label>
-      <textarea
-        id="prompt"
-        placeholder="Enter your question or task. The pipeline will run Expert 1 → Expert 2 → Critic 1 → Critic 2 → Revisioner → Summarizer."
-        autofocus
-      ></textarea>
-      <div class="actions">
-        <button type="button" class="btn-generate" id="btnGenerate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg>Generate</button>
-        <span class="status" id="status"></span>
+    <div class="chat-window">
+      <div class="header">
+        <div class="chat-window-heading">
+          <span class="title" id="conversationTitle">Question history</span>
+          <span class="subtitle" id="conversationMeta">Select a history item or send a prompt to create one.</span>
+        </div>
+      </div>
+      <div class="body">
+        <div class="empty" id="conversationMessagesEmpty">Your conversation history will appear here.</div>
+        <div class="conversation-messages" id="conversationMessages" style="display: none;"></div>
+      </div>
+      <div class="composer">
+        <label for="prompt"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Prompt</label>
+        <textarea
+          id="prompt"
+          placeholder="Enter your question or task. The pipeline will run Expert -> Critics -> Revisioner -> Summarizer."
+          autofocus
+        ></textarea>
+        <div class="actions">
+          <button type="button" class="btn-generate" id="btnGenerate"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/></svg>Generate</button>
+          <span class="status" id="status"></span>
+        </div>
       </div>
     </div>
 
@@ -52,4 +79,5 @@
         </div>
       </div>
     </div>
-    </div>
+  </section>
+</div>

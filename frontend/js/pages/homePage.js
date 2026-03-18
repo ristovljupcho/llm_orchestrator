@@ -1,11 +1,13 @@
-import { postJson } from "../shared/api.js";
+import { getJson, postJson } from "../shared/api.js";
 import { renderMarkdown } from "../shared/markdown.js";
+import { formatTimestamp } from "../shared/utils.js";
 
 export class HomePage {
   constructor() {
     this.mainPage = document.getElementById("mainPage");
     this.promptEl = document.getElementById("prompt");
     this.btnGenerate = document.getElementById("btnGenerate");
+    this.btnNewConversation = document.getElementById("btnNewConversation");
     this.statusEl = document.getElementById("status");
     this.resultsSection = document.getElementById("resultsSection");
     this.resultsNav = document.getElementById("resultsNav");
@@ -15,6 +17,15 @@ export class HomePage {
     this.revisionContent = document.getElementById("revisionContent");
     this.emptyState = document.getElementById("emptyState");
     this.stagesEl = document.getElementById("stages");
+    this.conversationList = document.getElementById("conversationList");
+    this.conversationEmpty = document.getElementById("conversationEmpty");
+    this.conversationTitle = document.getElementById("conversationTitle");
+    this.conversationMeta = document.getElementById("conversationMeta");
+    this.conversationMessages = document.getElementById("conversationMessages");
+    this.conversationMessagesEmpty = document.getElementById("conversationMessagesEmpty");
+
+    this.activeConversationId = null;
+    this.conversations = [];
 
     this.stages = [
       { key: "expert_technical", label: "Expert 1 (Primary)" },
@@ -40,9 +51,18 @@ export class HomePage {
       });
     }
 
-    if (this.btnGenerate) {
-      this.btnGenerate.addEventListener("click", () => this.runPipeline());
-    }
+    this.btnGenerate?.addEventListener("click", () => this.runPipeline());
+    this.btnNewConversation?.addEventListener("click", () => this.createConversation());
+
+    this.conversationList?.addEventListener("click", (e) => {
+      const item = e.target.closest(".conversation-item");
+      if (!item || !item.dataset.conversationId) return;
+      this.loadConversation(item.dataset.conversationId);
+    });
+
+    this.loadConversations().catch((err) => {
+      this.setStatus(err.message || "Failed to load conversations", "error");
+    });
   }
 
   activate() {
@@ -61,6 +81,116 @@ export class HomePage {
       this.statusEl.textContent = msg;
     }
     this.statusEl.className = "status " + type;
+  }
+
+  setConversationHeader(conversation) {
+    if (!conversation) {
+      if (this.conversationTitle) this.conversationTitle.textContent = "Question history";
+      if (this.conversationMeta) {
+        this.conversationMeta.textContent = "Select a history item or send a prompt to create one.";
+      }
+      return;
+    }
+
+    if (this.conversationTitle) {
+      this.conversationTitle.textContent = conversation.title || "Question history";
+    }
+    if (this.conversationMeta) {
+      const count = Number(conversation.message_count || 0);
+      const countLabel = count === 1 ? "1 message" : count + " messages";
+      this.conversationMeta.textContent = countLabel + " · Updated " + formatTimestamp(conversation.updated_at);
+    }
+  }
+
+  renderConversationList() {
+    if (!this.conversationList || !this.conversationEmpty) return;
+
+    this.conversationList.innerHTML = "";
+    if (!this.conversations.length) {
+      this.conversationList.appendChild(this.conversationEmpty);
+      this.conversationEmpty.style.display = "block";
+      return;
+    }
+
+    this.conversationEmpty.style.display = "none";
+    this.conversations.forEach((conversation) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "conversation-item";
+      if (conversation.id === this.activeConversationId) {
+        item.classList.add("active");
+      }
+      item.dataset.conversationId = conversation.id;
+
+      const title = document.createElement("span");
+      title.className = "conversation-item-title";
+      title.textContent = conversation.title || "Conversation";
+
+      const meta = document.createElement("span");
+      meta.className = "conversation-item-meta";
+      const count = Number(conversation.message_count || 0);
+      meta.textContent =
+        (count === 1 ? "1 message" : count + " messages") + " · " + formatTimestamp(conversation.updated_at);
+
+      item.appendChild(title);
+      item.appendChild(meta);
+      this.conversationList.appendChild(item);
+    });
+  }
+
+  renderMessages(messages) {
+    if (!this.conversationMessages || !this.conversationMessagesEmpty) return;
+
+    this.conversationMessages.innerHTML = "";
+    if (!messages || !messages.length) {
+      this.conversationMessages.style.display = "none";
+      this.conversationMessagesEmpty.style.display = "block";
+      return;
+    }
+
+    this.conversationMessages.style.display = "grid";
+    this.conversationMessagesEmpty.style.display = "none";
+
+    messages.forEach((message) => {
+      const item = document.createElement("article");
+      item.className = "message-bubble " + (message.role === "assistant" ? "assistant" : "user");
+
+      const header = document.createElement("div");
+      header.className = "message-header";
+      header.textContent =
+        (message.role === "assistant" ? "Assistant" : "You") + " · " + formatTimestamp(message.created_at);
+
+      const body = document.createElement("div");
+      body.className = "message-body markdown";
+      body.innerHTML = renderMarkdown(message.content || "");
+
+      item.appendChild(header);
+      item.appendChild(body);
+      this.conversationMessages.appendChild(item);
+    });
+  }
+
+  resetPipeline(summaryMessage = "Run the pipeline to see the summary.") {
+    if (this.revisionEmpty) {
+      this.revisionEmpty.textContent = summaryMessage;
+      this.revisionEmpty.style.display = "block";
+    }
+    if (this.revisionContent) {
+      this.revisionContent.style.display = "none";
+      this.revisionContent.innerHTML = "";
+    }
+    if (this.emptyState) {
+      this.emptyState.textContent = "Run the pipeline to see answers from each stage.";
+      this.emptyState.style.display = "block";
+    }
+    if (this.stagesEl) {
+      this.stagesEl.style.display = "none";
+      this.stagesEl.innerHTML = "";
+    }
+    if (this.langfuseBar) {
+      this.langfuseBar.style.display = "none";
+    }
+    this.resultsSection?.classList.remove("visible");
   }
 
   showPipeline(data) {
@@ -95,6 +225,68 @@ export class HomePage {
     this.resultsSection.classList.add("visible");
   }
 
+  async loadConversations(options = {}) {
+    const { preferConversationId = null, autoSelect = true } = options;
+    const data = await getJson("/api/conversations");
+    this.conversations = Array.isArray(data.items) ? data.items : [];
+
+    if (!this.conversations.some((conversation) => conversation.id === this.activeConversationId)) {
+      this.activeConversationId = null;
+    }
+
+    if (preferConversationId) {
+      this.activeConversationId = preferConversationId;
+    }
+
+    this.renderConversationList();
+
+    const nextConversationId =
+      preferConversationId ||
+      this.activeConversationId ||
+      (autoSelect && this.conversations.length ? this.conversations[0].id : null);
+
+    if (nextConversationId) {
+      await this.loadConversation(nextConversationId);
+    } else {
+      this.setConversationHeader(null);
+      this.renderMessages([]);
+      this.resetPipeline();
+    }
+  }
+
+  async loadConversation(conversationId) {
+    if (!conversationId) return;
+    const detail = await getJson("/api/conversations/" + encodeURIComponent(conversationId));
+    this.activeConversationId = conversationId;
+    this.renderConversationList();
+    this.setConversationHeader(detail.conversation);
+    this.renderMessages(detail.messages || []);
+
+    if (detail.latest_pipeline_run) {
+      this.showPipeline(detail.latest_pipeline_run);
+    } else {
+      this.resetPipeline("Send a prompt to generate the first assistant summary for this conversation.");
+    }
+  }
+
+  async createConversation() {
+    this.btnNewConversation.disabled = true;
+    try {
+      const conversation = await postJson("/api/conversations", {});
+      this.activeConversationId = conversation.id;
+      this.renderConversationList();
+      this.setConversationHeader(conversation);
+      this.renderMessages([]);
+      this.resetPipeline("Send a prompt to generate the first assistant summary for this conversation.");
+      await this.loadConversations({ preferConversationId: conversation.id });
+      this.promptEl?.focus();
+    } catch (err) {
+      this.setStatus(err.message || "Failed to create conversation", "error");
+    } finally {
+      this.btnNewConversation.disabled = false;
+    }
+  }
+
   async runPipeline() {
     const question = (this.promptEl?.value || "").trim();
     if (!question) {
@@ -107,9 +299,18 @@ export class HomePage {
     this.setStatus("Running pipeline...", "loading");
 
     try {
-      const data = await postJson("/pipeline", { question });
+      const body = { question };
+      if (this.activeConversationId) {
+        body.conversation_id = this.activeConversationId;
+      }
+
+      const data = await postJson("/pipeline", body);
+      this.activeConversationId = data.conversation_id;
+      this.promptEl.value = "";
+
+      await this.loadConversations({ preferConversationId: data.conversation_id });
       this.setStatus("Done.", "success");
-      this.showPipeline(data);
+
       setTimeout(() => {
         this.statusEl?.classList.remove("success");
         this.setStatus("Done.", "");

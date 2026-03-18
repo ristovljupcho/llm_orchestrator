@@ -13,3 +13,5 @@ fastapi
 sse-starlette
 uvicorn
 docker
+sqlalchemy
+psycopg[binary]

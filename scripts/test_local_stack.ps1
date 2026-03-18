@@ -77,7 +77,7 @@ try {
     $payload = @{ question = $Question } | ConvertTo-Json -Compress
     $response = Invoke-RestMethod -Method Post -Uri "$BaseUrl/pipeline" -ContentType "application/json" -Body $payload -TimeoutSec 240
 
-    $required = @("expert_technical", "expert_alternative", "critic_1", "critic_2", "revised_answer", "summary")
+    $required = @("conversation_id", "user_message_id", "assistant_message_id", "expert_technical", "expert_alternative", "critic_1", "critic_2", "revised_answer", "summary")
     foreach ($key in $required) {
         if (-not $response.PSObject.Properties.Name.Contains($key)) {
             throw "Pipeline response missing field: $key"
@@ -95,6 +95,22 @@ try {
     }
     Write-Host "Summary preview:" -ForegroundColor Yellow
     Write-Host $summarySnippet
+
+    Write-Step "Validating conversation persistence"
+    $conversations = Invoke-RestMethod -Method Get -Uri "$BaseUrl/api/conversations" -TimeoutSec 30
+    $conversation = $conversations.items | Where-Object { $_.id -eq $response.conversation_id } | Select-Object -First 1
+    if (-not $conversation) {
+        throw "Conversation list does not include the pipeline conversation."
+    }
+
+    $detail = Invoke-RestMethod -Method Get -Uri "$BaseUrl/api/conversations/$($response.conversation_id)" -TimeoutSec 30
+    if (($detail.messages | Measure-Object).Count -lt 2) {
+        throw "Conversation detail should include at least 2 messages."
+    }
+    if (-not $detail.latest_pipeline_run) {
+        throw "Conversation detail is missing latest_pipeline_run."
+    }
+    Write-Host "Conversation persistence passed." -ForegroundColor Green
 
     Write-Step "Current containers"
     & docker compose -f $ComposeFile ps
