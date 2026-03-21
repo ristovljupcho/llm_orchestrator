@@ -19,3 +19,14 @@ export async function postJson(url, body) {
   }
   return data;
 }
+
+export async function deleteJson(url) {
+  const res = await fetch(url, {
+    method: "DELETE",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.detail || data.error || ("Error " + res.status));
+  }
+  return data;
+}

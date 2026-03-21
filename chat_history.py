@@ -110,6 +110,15 @@ def get_conversation_detail(session: Session, conversation_id: str) -> dict | No
     }
 
 
+def delete_conversation(session: Session, conversation_id: str) -> bool:
+    conversation = ensure_conversation(session, conversation_id)
+    if conversation is None:
+        return False
+    session.delete(conversation)
+    session.flush()
+    return True
+
+
 def store_pipeline_result(
     session: Session,
     *,
