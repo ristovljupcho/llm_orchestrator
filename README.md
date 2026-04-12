@@ -242,6 +242,37 @@ Frontend is split into modular files:
 
 ## Environment Variables
 
+### Example `.env`
+
+```env
+GROQ_API_KEY=your_groq_api_key_here
+GROQ_MODEL=llama-3.3-70b-versatile
+AGENT_USE_REMOTE=false
+
+DATABASE_URL=postgresql://postgres:postgres@database:5432/llm_orchestrator
+
+AGENT_EXPERT_URL=http://expert-service:8000/expert
+AGENT_CRITIC_1_URL=http://critic-1-service:8000/critic-1
+AGENT_CRITIC_2_URL=http://critic-2-service:8000/critic-2
+AGENT_REVISIONER_URL=http://revisioner-service:8000/revisioner
+AGENT_SUMMARIZER_URL=http://summarizer-service:8000/summarizer
+
+LANGFUSE_ENABLED=false
+LANGFUSE_PUBLIC_KEY=
+LANGFUSE_SECRET_KEY=
+LANGFUSE_HOST=https://cloud.langfuse.com
+LANGFUSE_PROJECT_ID=
+
+CONTAINER_ACTION_COOLDOWN_SECONDS=8
+CONTAINER_AUDIT_LOG_LIMIT=500
+POSTGRES_DB=llm_orchestrator
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+
+DEEPSEEK_API_KEY=
+DEEPSEEK_API_BASE=
+```
+
 ### Required
 
 - `GROQ_API_KEY`
