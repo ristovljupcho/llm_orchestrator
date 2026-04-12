@@ -341,7 +341,7 @@ export class HomePage {
 
     this.btnGenerate.disabled = true;
     this.btnGenerate.classList.add("loading");
-    this.setStatus("Running pipeline...", "loading");
+    this.setStatus("Running pipeline", "loading");
 
     try {
       const body = { question };

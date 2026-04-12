@@ -1153,34 +1153,6 @@
       stroke-width: 2.8;
     }
 
-    .btn-icon-only::after {
-      content: attr(data-tooltip);
-      position: absolute;
-      left: 50%;
-      bottom: calc(100% + 10px);
-      transform: translateX(-50%) translateY(4px);
-      padding: 0.35rem 0.55rem;
-      border-radius: 8px;
-      background: rgba(10, 10, 10, 0.9);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text);
-      font-family: "Fira Code", monospace;
-      font-size: 0.72rem;
-      line-height: 1.2;
-      white-space: nowrap;
-      opacity: 0;
-      pointer-events: none;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
-      transition: opacity 0.18s ease, transform 0.18s ease;
-      z-index: 5;
-    }
-
-    .btn-icon-only:hover::after,
-    .btn-icon-only:focus-visible::after {
-      opacity: 1;
-      transform: translateX(-50%) translateY(0);
-    }
-
     .btn-secondary:hover:not(:disabled) {
       background: rgba(187, 134, 252, 0.22);
       border-color: rgba(187, 134, 252, 0.4);
@@ -1190,6 +1162,9 @@
     .btn-icon-only:hover:not(:disabled) {
       background: transparent;
       border-color: transparent;
+      transform: none;
+      box-shadow: none;
+      color: var(--accent-hover);
     }
 
     .btn-secondary:disabled {
