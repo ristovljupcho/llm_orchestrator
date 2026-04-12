@@ -262,9 +262,6 @@ CONTAINER_AUDIT_LOG_LIMIT=500
 POSTGRES_DB=llm_orchestrator
 POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
-
-DEEPSEEK_API_KEY=
-DEEPSEEK_API_BASE=
 ```
 
 ### Required
@@ -297,11 +294,6 @@ DEEPSEEK_API_BASE=
 - `POSTGRES_DB` (Compose default: `llm_orchestrator`)
 - `POSTGRES_USER` (Compose default: `postgres`)
 - `POSTGRES_PASSWORD` (Compose default: `postgres`)
-
-### Optional helper provider
-
-- `DEEPSEEK_API_KEY`
-- `DEEPSEEK_API_BASE`
 
 ## Run
 
