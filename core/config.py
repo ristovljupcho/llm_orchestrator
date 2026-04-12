@@ -37,7 +37,7 @@ def load_config() -> AppConfig:
 
     lf_secret = os.getenv("LANGFUSE_SECRET_KEY")
     lf_public = os.getenv("LANGFUSE_PUBLIC_KEY")
-    lf_host = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+    lf_host = os.getenv("LANGFUSE_HOST") or os.getenv("LANGFUSE_BASE_URL", "https://cloud.langfuse.com")
     lf_project_id = os.getenv("LANGFUSE_PROJECT_ID")
 
     return AppConfig(

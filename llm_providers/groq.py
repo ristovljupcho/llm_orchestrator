@@ -1,5 +1,5 @@
 from langchain_groq import ChatGroq
-from config import load_config
+from core.config import load_config
 
 
 def get_groq(model: str = None, temperature: float = 0.3):

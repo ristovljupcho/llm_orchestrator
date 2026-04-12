@@ -4,7 +4,6 @@ langchain-community
 
 groq
 langchain-groq
-langchain-openai
 
 langfuse
 langserve

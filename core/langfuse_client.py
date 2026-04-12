@@ -11,7 +11,7 @@ from typing import Any, Optional
 from langfuse import Langfuse
 from langfuse.types import TraceContext
 
-from config import load_config
+from core.config import load_config
 
 
 app_config = load_config()
@@ -141,3 +141,11 @@ def get_trace_url(trace_id: str) -> str | None:
     if getattr(lf_cfg, "project_id", None):
         return f"{host}/project/{lf_cfg.project_id}/traces/{trace_id}"
     return f"{host}/traces/{trace_id}"
+
+
+def get_project_url() -> str | None:
+    """Build the Langfuse project URL for navbar shortcuts."""
+    if not lf_cfg.host or not getattr(lf_cfg, "project_id", None):
+        return None
+    host = (lf_cfg.host or "").rstrip("/")
+    return f"{host}/project/{lf_cfg.project_id}"

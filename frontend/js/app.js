@@ -3,6 +3,7 @@ import { HomePage } from "./pages/homePage.js";
 import { DocsPage } from "./pages/docsPage.js";
 import { ContainersPage } from "./pages/containersPage.js";
 import { AuditPage } from "./pages/auditPage.js";
+import { getJson } from "./shared/api.js";
 
 const FRAGMENT_PATHS = {
   navbar: "/fragments/navbar.html",
@@ -32,6 +33,36 @@ function setActiveNav(active) {
   navDocs?.classList.toggle("active", active === "docs");
 }
 
+function bindHeaderScrollState() {
+  const nav = document.querySelector(".top-nav");
+  if (!nav) return;
+
+  const threshold = 36;
+  const sync = () => {
+    nav.classList.toggle("scrolled", window.scrollY > threshold);
+  };
+
+  sync();
+  window.addEventListener("scroll", sync, { passive: true });
+}
+
+async function hydrateLangfuseNav() {
+  const navLangfuse = document.getElementById("navLangfuse");
+  if (!navLangfuse) return;
+
+  try {
+    const data = await getJson("/api/integrations/langfuse");
+    if (!data?.enabled || !data?.project_url) {
+      navLangfuse.style.display = "none";
+      return;
+    }
+    navLangfuse.href = data.project_url;
+    navLangfuse.style.display = "";
+  } catch (_err) {
+    navLangfuse.style.display = "none";
+  }
+}
+
 async function bootstrap() {
   const root = document.getElementById("appRoot");
   if (!root) throw new Error("Missing #appRoot mount element");
@@ -55,10 +86,15 @@ async function bootstrap() {
     "</div>" +
     modal;
 
+  bindHeaderScrollState();
+  await hydrateLangfuseNav();
+
   const confirmModal = createConfirmModal();
   const auditPage = new AuditPage();
   const docsPage = new DocsPage();
-  const homePage = new HomePage();
+  const homePage = new HomePage({
+    confirmAction: confirmModal.confirm,
+  });
   const containersPage = new ContainersPage({
     confirmAction: confirmModal.confirm,
     onActionCompleted: async () => {

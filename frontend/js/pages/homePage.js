@@ -1,9 +1,10 @@
-import { getJson, postJson } from "../shared/api.js";
+import { deleteJson, getJson, postJson } from "../shared/api.js";
 import { renderMarkdown } from "../shared/markdown.js";
 import { formatTimestamp } from "../shared/utils.js";
 
 export class HomePage {
-  constructor() {
+  constructor({ confirmAction } = {}) {
+    this.confirmAction = confirmAction || (async (message) => window.confirm(message));
     this.mainPage = document.getElementById("mainPage");
     this.promptEl = document.getElementById("prompt");
     this.btnGenerate = document.getElementById("btnGenerate");
@@ -55,7 +56,15 @@ export class HomePage {
     this.btnNewConversation?.addEventListener("click", () => this.createConversation());
 
     this.conversationList?.addEventListener("click", (e) => {
-      const item = e.target.closest(".conversation-item");
+      const deleteBtn = e.target.closest(".conversation-delete");
+      if (deleteBtn?.dataset.conversationId) {
+        e.preventDefault();
+        e.stopPropagation();
+        this.handleDeleteConversation(deleteBtn.dataset.conversationId);
+        return;
+      }
+
+      const item = e.target.closest(".conversation-item-main");
       if (!item || !item.dataset.conversationId) return;
       this.loadConversation(item.dataset.conversationId);
     });
@@ -114,17 +123,20 @@ export class HomePage {
 
     this.conversationEmpty.style.display = "none";
     this.conversations.forEach((conversation) => {
+      const row = document.createElement("div");
+      row.className = "conversation-item";
+      if (conversation.id === this.activeConversationId) {
+        row.classList.add("active");
+      }
+
       const item = document.createElement("button");
       item.type = "button";
-      item.className = "conversation-item";
-      if (conversation.id === this.activeConversationId) {
-        item.classList.add("active");
-      }
+      item.className = "conversation-item-main";
       item.dataset.conversationId = conversation.id;
 
       const title = document.createElement("span");
       title.className = "conversation-item-title";
-      title.textContent = conversation.title || "Conversation";
+      title.textContent = conversation.title || "Question history";
 
       const meta = document.createElement("span");
       meta.className = "conversation-item-meta";
@@ -134,7 +146,18 @@ export class HomePage {
 
       item.appendChild(title);
       item.appendChild(meta);
-      this.conversationList.appendChild(item);
+
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "conversation-delete";
+      deleteBtn.dataset.conversationId = conversation.id;
+      deleteBtn.setAttribute("aria-label", "Delete history item");
+      deleteBtn.innerHTML =
+        '<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>';
+
+      row.appendChild(item);
+      row.appendChild(deleteBtn);
+      this.conversationList.appendChild(row);
     });
   }
 
@@ -284,6 +307,28 @@ export class HomePage {
       this.setStatus(err.message || "Failed to create conversation", "error");
     } finally {
       this.btnNewConversation.disabled = false;
+    }
+  }
+
+  async handleDeleteConversation(conversationId) {
+    const conversation = this.conversations.find((item) => item.id === conversationId);
+    const label = conversation?.title || "this history item";
+    const ok = await this.confirmAction('Delete "' + label + '"?');
+    if (!ok) return;
+
+    try {
+      await deleteJson("/api/conversations/" + encodeURIComponent(conversationId));
+      if (this.activeConversationId === conversationId) {
+        this.activeConversationId = null;
+      }
+      await this.loadConversations();
+      this.setStatus("History item deleted.", "success");
+      setTimeout(() => {
+        this.statusEl?.classList.remove("success");
+        this.setStatus("", "");
+      }, 900);
+    } catch (err) {
+      this.setStatus(err.message || "Failed to delete history item", "error");
     }
   }
 

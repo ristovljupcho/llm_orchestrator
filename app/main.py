@@ -10,9 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from chat_history import create_conversation, ensure_conversation, get_conversation_detail, list_conversations, store_pipeline_result
-from db import get_session, init_database
-from langfuse_client import get_trace_url
+from data.chat_history import create_conversation, delete_conversation, ensure_conversation, get_conversation_detail, list_conversations, store_pipeline_result
+from data.db import get_session, init_database
+from core.langfuse_client import get_project_url, get_trace_url
 from pipelines.full_pipeline import run_full_pipeline
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -323,6 +323,15 @@ def get_docs():
         raise HTTPException(status_code=500, detail=str(e)) from e
 
 
+@app.get("/api/integrations/langfuse", tags=["system"])
+def get_langfuse_config():
+    project_url = get_project_url()
+    return {
+        "enabled": bool(project_url),
+        "project_url": project_url,
+    }
+
+
 @app.get("/api/conversations", tags=["chat"])
 def get_conversations():
     with get_session() as session:
@@ -353,6 +362,15 @@ def get_conversation(conversation_id: str):
         return detail
 
 
+@app.delete("/api/conversations/{conversation_id}", tags=["chat"])
+def remove_conversation(conversation_id: str):
+    with get_session() as session:
+        deleted = delete_conversation(session, conversation_id)
+        if not deleted:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        return {"deleted": True, "id": conversation_id}
+
+
 @app.get("/api/containers/status", tags=["system"])
 def container_status():
     """Return Docker container runtime states for the local stack."""
@@ -377,9 +395,6 @@ def container_audit(limit: int = Query(default=100, ge=1, le=500)):
 
 @app.post("/pipeline", response_model=PipelineResponse, tags=["pipeline"])
 def run_pipeline(payload: PipelineRequest):
-    """
-    Run the full Groq pipeline and return every agent response.
-    """
     try:
         if payload.conversation_id:
             with get_session() as session:

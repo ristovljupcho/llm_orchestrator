@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from db_models import Conversation, Message, PipelineRun
-from langfuse_client import get_trace_url
+from data.db_models import Conversation, Message, PipelineRun
+from core.langfuse_client import get_trace_url
 
 
 DEFAULT_CONVERSATION_TITLE = "New conversation"
@@ -108,6 +108,15 @@ def get_conversation_detail(session: Session, conversation_id: str) -> dict | No
         "messages": [serialize_message(message) for message in conversation.messages],
         "latest_pipeline_run": serialize_pipeline_run(latest_pipeline_run),
     }
+
+
+def delete_conversation(session: Session, conversation_id: str) -> bool:
+    conversation = ensure_conversation(session, conversation_id)
+    if conversation is None:
+        return False
+    session.delete(conversation)
+    session.flush()
+    return True
 
 
 def store_pipeline_result(
