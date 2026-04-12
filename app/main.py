@@ -10,9 +10,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from chat_history import create_conversation, delete_conversation, ensure_conversation, get_conversation_detail, list_conversations, store_pipeline_result
-from db import get_session, init_database
-from langfuse_client import get_project_url, get_trace_url
+from data.chat_history import create_conversation, delete_conversation, ensure_conversation, get_conversation_detail, list_conversations, store_pipeline_result
+from data.db import get_session, init_database
+from core.langfuse_client import get_project_url, get_trace_url
 from pipelines.full_pipeline import run_full_pipeline
 
 ROOT_DIR = Path(__file__).resolve().parent.parent

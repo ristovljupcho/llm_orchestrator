@@ -3,10 +3,10 @@ from __future__ import annotations
 from typing import Any
 
 from langchain_core.prompts import ChatPromptTemplate
-from constants import EXPERT_CONFIG
+from core.constants import EXPERT_CONFIG
 from llm_providers.groq import get_groq
-from parse_structured import parse_structured
-from schemas import Expert1Output, Expert2Output
+from core.parse_structured import parse_structured
+from core.schemas import Expert1Output, Expert2Output
 
 
 def expert(

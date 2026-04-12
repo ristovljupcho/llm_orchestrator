@@ -11,7 +11,7 @@ from typing import Any, Optional
 from langfuse import Langfuse
 from langfuse.types import TraceContext
 
-from config import load_config
+from core.config import load_config
 
 
 app_config = load_config()

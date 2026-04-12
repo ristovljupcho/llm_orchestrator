@@ -4,9 +4,9 @@ from typing import Any
 
 from langchain_core.prompts import ChatPromptTemplate
 from llm_providers.groq import get_groq
-from constants import CRITIC_FIRST_PROMPT
-from parse_structured import parse_structured
-from schemas import Critic1Output
+from core.constants import CRITIC_FIRST_PROMPT
+from core.parse_structured import parse_structured
+from core.schemas import Critic1Output
 
 llm = get_groq().bind(temperature=0.15)
 prompt = ChatPromptTemplate.from_template(CRITIC_FIRST_PROMPT)

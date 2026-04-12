@@ -200,10 +200,10 @@ Frontend is split into modular files:
 
 ### Prompt and model config
 
-- prompts and per-agent model settings: `constants.py`
-- default provider config: `config.py` + `llm_providers/groq.py`
-- structured outputs: `schemas.py`
-- robust parsing and fallback repair: `parse_structured.py`
+- prompts and per-agent model settings: `core/constants.py`
+- default provider config: `core/config.py` + `llm_providers/groq.py`
+- structured outputs: `core/schemas.py`
+- robust parsing and fallback repair: `core/parse_structured.py`
 
 ### Pipeline orchestrator
 
@@ -215,7 +215,7 @@ Frontend is split into modular files:
 
 ### Observability
 
-- optional Langfuse integration: `langfuse_client.py`
+- optional Langfuse integration: `core/langfuse_client.py`
 - one trace per pipeline run
 - callback handler logs model, tokens, latency, generations
 - `trace_id` and `trace_url` returned to UI when enabled
@@ -225,19 +225,13 @@ Frontend is split into modular files:
 - `app/main.py` - API server + static frontend mount
 - `app/services/*.py` - LangServe wrappers for each remote agent
 - `agents/*.py` - core agent logic and orchestrator
+- `core/` - configuration, prompt constants, schemas, parsing, and tracing
+- `data/` - database bootstrap, ORM models, and chat history persistence
 - `pipelines/full_pipeline.py` - pipeline entrypoint
-- `constants.py` - prompts, per-stage model/temperature
-- `schemas.py` - structured output schemas
-- `parse_structured.py` - JSON extraction/repair/validation
-- `config.py` - env loading
-- `langfuse_client.py` - tracing integration
 - `frontend/` - modular UI assets
 - `docker-compose.agents.yml` - multi-container deployment
 - `Dockerfile.frontend` - frontend image
 - `nginx/frontend.conf` - frontend static hosting + API proxy config
-- `db.py` - SQLAlchemy engine/session/bootstrap
-- `db_models.py` - Postgres-backed conversation/message/pipeline-run models
-- `chat_history.py` - persistence helpers and serializers
 - `Dockerfile` - service image
 
 ## Environment Variables

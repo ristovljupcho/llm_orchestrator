@@ -34,3 +34,9 @@ This rule applies to changes in:
 - Group commits based on shared changes, logic, and functionality.
 - Avoid mixing unrelated changes in the same commit.
 - Write clean, clear commit messages that describe the actual change.
+
+## File Organization
+
+- Always place new files in logical directories instead of leaving them in the repository root unless there is a strong reason to do so.
+- Group new files based on functionality, shared logic, purpose, or other closely related concerns.
+- Prefer extending an existing related directory before creating a new top-level directory.

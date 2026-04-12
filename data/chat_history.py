@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from db_models import Conversation, Message, PipelineRun
-from langfuse_client import get_trace_url
+from data.db_models import Conversation, Message, PipelineRun
+from core.langfuse_client import get_trace_url
 
 
 DEFAULT_CONVERSATION_TITLE = "New conversation"

@@ -9,15 +9,15 @@ from agents.critic_2 import critic_2
 from agents.expert import expert
 from agents.remote_agents import get_remote_runnable, load_remote_agent_config
 from agents.revisioner import revisioner
-from constants import SUMMARIZER_PROMPT
-from langfuse_client import (
+from core.constants import SUMMARIZER_PROMPT
+from core.langfuse_client import (
     build_langchain_invoke_config,
     get_langchain_callback_handler,
     get_trace,
 )
 from llm_providers.groq import get_groq
-from parse_structured import parse_structured
-from schemas import RevisionerOutput, SummarizerOutput
+from core.parse_structured import parse_structured
+from core.schemas import RevisionerOutput, SummarizerOutput
 
 llm = get_groq().bind(temperature=0.2)
 prompt = ChatPromptTemplate.from_template(SUMMARIZER_PROMPT)
