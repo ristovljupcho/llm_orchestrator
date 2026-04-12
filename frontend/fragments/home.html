@@ -5,7 +5,9 @@
         <div class="sidebar-kicker">Persistent history</div>
         <h2>Question history</h2>
       </div>
-      <button type="button" class="btn-secondary" id="btnNewConversation">New chat</button>
+      <button type="button" class="btn-secondary btn-icon-only" id="btnNewConversation" aria-label="Start a new chat" data-tooltip="Start a new chat">
+        <svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+      </button>
     </div>
     <div class="conversation-list" id="conversationList">
       <div class="conversation-empty" id="conversationEmpty">
@@ -71,7 +73,6 @@
       </div>
       <div class="result-panel" id="panelPipeline" data-panel="pipeline">
         <div class="pipeline-window" id="results">
-          <div class="header">Full pipeline</div>
           <div class="body" id="pipelineBody">
             <div class="empty" id="emptyState">Run the pipeline to see answers from each stage.</div>
             <div id="stages" style="display: none;"></div>

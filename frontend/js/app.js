@@ -33,6 +33,19 @@ function setActiveNav(active) {
   navDocs?.classList.toggle("active", active === "docs");
 }
 
+function bindHeaderScrollState() {
+  const nav = document.querySelector(".top-nav");
+  if (!nav) return;
+
+  const threshold = 36;
+  const sync = () => {
+    nav.classList.toggle("scrolled", window.scrollY > threshold);
+  };
+
+  sync();
+  window.addEventListener("scroll", sync, { passive: true });
+}
+
 async function hydrateLangfuseNav() {
   const navLangfuse = document.getElementById("navLangfuse");
   if (!navLangfuse) return;
@@ -73,6 +86,7 @@ async function bootstrap() {
     "</div>" +
     modal;
 
+  bindHeaderScrollState();
   await hydrateLangfuseNav();
 
   const confirmModal = createConfirmModal();
