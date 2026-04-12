@@ -1102,10 +1102,11 @@
     }
 
     .sidebar-kicker {
-      color: var(--text-muted);
+      color: var(--text);
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      font-size: 0.7rem;
+      font-size: 0.95rem;
+      font-weight: 700;
       margin-bottom: 0.25rem;
     }
 
